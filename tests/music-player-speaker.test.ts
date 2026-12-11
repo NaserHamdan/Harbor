@@ -78,6 +78,7 @@ function fixture(respond?: (command: string, args?: any) => unknown, realCasting
     react: {},
     "./catalog": {},
     "./source-selection": { selectSourceCandidate },
+    "./bar-owner": { getPlayerBarOwner: () => "music" },
     "./source-version": {
       compatibleVocalVersion: () => true,
       shouldResolvePreferredSource: () => false,

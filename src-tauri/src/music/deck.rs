@@ -19,6 +19,9 @@ pub(super) struct MusicSession {
     pub(super) track_id: String,
     pub(super) connector_id: Option<String>,
     pub(super) spectrum: Arc<std::sync::Mutex<spectrum::Spectrum>>,
+    /// Set while this session plays an audiobook: its speed outlives every audio
+    /// settings push, and a new session always starts as music again.
+    pub(super) book_speed: Option<f64>,
 }
 
 pub(super) struct DeckPlay<'a> {
@@ -100,6 +103,7 @@ impl MusicDeck {
             ("pause", Format::Flag, 3),
             ("volume", Format::Double, 4),
             ("eof-reached", Format::Flag, 5),
+            ("chapter", Format::Int64, 6),
         ] {
             event_context
                 .observe_property(name, format, id)
@@ -140,8 +144,43 @@ impl MusicDeck {
             track_id,
             connector_id,
             spectrum,
+            book_speed: None,
         });
         Ok(())
+    }
+
+    /// Switches the live session to audiobook playback at `speed` (0.5 to 3.0).
+    pub(super) async fn set_book_speed(&self, speed: f64) -> Result<f64, String> {
+        let mut slot = self.inner.lock().await;
+        let Some(session) = slot.as_mut() else {
+            return Err("No audiobook is playing".to_string());
+        };
+        let speed = crate::music::audio::book_speed(speed);
+        session
+            .mpv
+            .set_property("audio-pitch-correction", "yes")
+            .map_err(|error| format!("Audiobook pitch: {error}"))?;
+        session
+            .mpv
+            .set_property("speed", speed)
+            .map_err(|error| format!("Audiobook speed: {error}"))?;
+        session.book_speed = Some(speed);
+        Ok(speed)
+    }
+
+    pub(super) async fn book_chapters(&self) -> Vec<crate::music::audio::BookChapterMark> {
+        let slot = self.inner.lock().await;
+        let Some(session) = slot.as_ref() else {
+            return Vec::new();
+        };
+        let mpv = &session.mpv;
+        let count = mpv.get_property::<i64>("chapter-list/count").unwrap_or(0);
+        crate::music::audio::chapter_marks(count, |index| {
+            (
+                mpv.get_property::<String>(&format!("chapter-list/{index}/title")).ok(),
+                mpv.get_property::<f64>(&format!("chapter-list/{index}/time")).ok(),
+            )
+        })
     }
 
     /// Whether this deck is silent only because a video took over, which is the one case

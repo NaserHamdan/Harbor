@@ -2099,6 +2099,9 @@ pub fn run() {
             music::music_resume_after_video,
             #[cfg(feature = "music")]
             music::music_engine_seek,
+            music::music_book_play,
+            music::music_book_speed,
+            music::music_book_chapters,
             #[cfg(feature = "music")]
             music::music_deck_loop,
             #[cfg(feature = "music")]

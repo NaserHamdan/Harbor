@@ -1,3 +1,4 @@
+import { getPlayerBarOwner } from "./bar-owner";
 import { compatibleVocalVersion, shouldResolvePreferredSource } from "./source-version";
 import {
   cancelMusicQueueAutomation,
@@ -1938,6 +1939,29 @@ export function pauseMusicPlayer(): void {
   if (state.phase === "playing") toggleMusicPlayback();
 }
 
+/**
+ * Hands the native engine to another owner (an audiobook) without forgetting the song:
+ * any start in flight is abandoned, the track stays loaded in the bar as paused, and the
+ * next Play loads it again at the same position. A song on a speaker or in the video
+ * host keeps its own output and is only paused.
+ */
+export function releaseMusicEngine(): void {
+  pendingRecommendationEnd = null;
+  if (!state.current) return;
+  if (getMusicSpeakerState().active) {
+    if (state.phase === "playing") void pauseMusicSpeaker().catch(() => {});
+    publish({ phase: state.phase === "error" ? "error" : "paused" });
+    return;
+  }
+  if (ownsMusicVideo()) videoController?.setPaused(true);
+  playRequest += 1;
+  recoverPlayback = null;
+  clearSpotifyStartupWatchdog();
+  enginePrimed = false;
+  audioReady = null;
+  if (state.phase !== "idle" && state.phase !== "error") publish({ phase: "paused" });
+}
+
 export function setMusicQueue(
   input: MusicTrack[],
   automationOwner?: symbol,
@@ -2195,8 +2219,11 @@ export async function closeMusicPlayer(): Promise<void> {
       videoTarget = null;
     }
     if (request !== playRequest) return;
-    await invoke("music_engine_stop", { unpause: false });
-    void invoke("music_deck_primary", { deck: 0 }).catch(() => {});
+    // An audiobook holding the engine is not this player's to stop.
+    if (getPlayerBarOwner() !== "book") {
+      await invoke("music_engine_stop", { unpause: false });
+      void invoke("music_deck_primary", { deck: 0 }).catch(() => {});
+    }
     if (request !== playRequest) return;
     await invoke("music_set_queue", { tracks: [] });
     if (request !== playRequest) return;

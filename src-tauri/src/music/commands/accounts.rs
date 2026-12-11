@@ -213,6 +213,10 @@ pub(crate) async fn scrobble_track(
     track: &MusicTrack,
     started_at: u64,
 ) -> Result<bool, String> {
+    // A book chapter is not a song, so it never reaches Last.fm or a Subsonic server.
+    if super::book::is_audiobook(track) {
+        return Ok(false);
+    }
     if let Err(error) = subsonic::scrobble(app, track, started_at).await {
         eprintln!("[harbor::music] Subsonic scrobble failed: {error}");
     }

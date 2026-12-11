@@ -6,6 +6,54 @@ pub mod fx;
 
 const PITCH_RATE: u32 = 48_000;
 
+/// Audiobooks reach 3x. Music keeps the 0.5 to 1.6 range that `normalized` enforces,
+/// so the wider range never leaks into saved music settings.
+pub const BOOK_SPEED_MIN: f64 = 0.5;
+pub const BOOK_SPEED_MAX: f64 = 3.0;
+/// mpv reports every chapter marker of a file; a sane book never has this many.
+pub const BOOK_CHAPTER_LIMIT: usize = 2000;
+
+pub fn book_speed(value: f64) -> f64 {
+    dsp::bounded(value, BOOK_SPEED_MIN, BOOK_SPEED_MAX, 1.0)
+}
+
+/// A chapter marker embedded in one audiobook file (M4B, chaptered MP3).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BookChapterMark {
+    pub title: String,
+    pub start_seconds: f64,
+}
+
+/// Builds the chapter list from mpv's `chapter-list/N/*` reads. Markers without a valid
+/// start are dropped, and the list is kept in time order whatever order mpv used.
+pub fn chapter_marks(
+    count: i64,
+    read: impl Fn(usize) -> (Option<String>, Option<f64>),
+) -> Vec<BookChapterMark> {
+    let count = usize::try_from(count).unwrap_or(0).min(BOOK_CHAPTER_LIMIT);
+    let mut marks: Vec<BookChapterMark> = (0..count)
+        .filter_map(|index| {
+            let (title, start) = read(index);
+            let start = start.filter(|value| value.is_finite() && *value >= 0.0)?;
+            let title = title
+                .map(|value| {
+                    value
+                        .chars()
+                        .filter(|c| !c.is_control())
+                        .take(300)
+                        .collect::<String>()
+                })
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty())
+                .unwrap_or_else(|| format!("Chapter {}", index + 1));
+            Some(BookChapterMark { title, start_seconds: start })
+        })
+        .collect();
+    marks.sort_by(|a, b| a.start_seconds.total_cmp(&b.start_seconds));
+    marks
+}
+
 pub const EQ_FREQUENCIES: [f64; 10] = [
     31.5, 63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0,
 ];
@@ -127,6 +175,15 @@ impl MusicAudioSettings {
             self.replay_gain = "off".into();
         }
         self
+    }
+
+    /// The settings a book plays with: the listener's output, EQ and volume, at the
+    /// book's own speed with pitch correction so voices never turn into chipmunks.
+    pub fn for_book(&self, speed: f64) -> Self {
+        let mut settings = self.clone();
+        settings.speed = book_speed(speed);
+        settings.keep_pitch = true;
+        settings
     }
 
     pub fn clamp_volume(&self, volume: f64) -> f64 {
@@ -251,6 +308,37 @@ mod tests {
         assert!(settings.filter().contains("c0=1.000*c0|c1=0.000*c1"));
         settings.equipment_label = "x".repeat(200);
         assert_eq!(settings.normalized().equipment_label.len(), 100);
+    }
+
+    #[test]
+    fn book_speed_reaches_three_while_music_stays_at_one_point_six() {
+        let mut settings = MusicAudioSettings::default();
+        settings.speed = 2.5;
+        assert_eq!(settings.clone().normalized().speed, 1.6);
+        let book = settings.for_book(2.5);
+        assert_eq!(book.speed, 2.5);
+        assert!(book.keep_pitch);
+        assert_eq!(settings.for_book(9.0).speed, 3.0);
+        assert_eq!(settings.for_book(0.1).speed, 0.5);
+        assert_eq!(settings.for_book(f64::NAN).speed, 1.0);
+    }
+
+    #[test]
+    fn chapter_marks_are_ordered_named_and_bounded() {
+        let titles = [Some(" Two ".to_string()), None, Some("One".to_string())];
+        let starts = [Some(60.0), Some(120.0), Some(0.0)];
+        let marks = chapter_marks(3, |index| (titles[index].clone(), starts[index]));
+        assert_eq!(
+            marks,
+            vec![
+                BookChapterMark { title: "One".into(), start_seconds: 0.0 },
+                BookChapterMark { title: "Two".into(), start_seconds: 60.0 },
+                BookChapterMark { title: "Chapter 2".into(), start_seconds: 120.0 },
+            ]
+        );
+        assert!(chapter_marks(2, |_| (None, Some(f64::NAN))).is_empty());
+        assert!(chapter_marks(-4, |_| (None, Some(0.0))).is_empty());
+        assert_eq!(chapter_marks(i64::MAX, |_| (None, Some(1.0))).len(), BOOK_CHAPTER_LIMIT);
     }
 
     #[test]

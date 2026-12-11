@@ -1,0 +1,234 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import ts from "typescript";
+import * as chapters from "@/lib/audiobooks/book-mode/chapters";
+import * as sleepTimer from "@/lib/audiobooks/book-mode/sleep-timer";
+import * as progress from "@/lib/audiobooks/progress";
+
+const { chapterList, chapterTrack, markerAt, nextChapterTarget, previousChapterTarget } = chapters;
+const { sleepFadeLevel, sleepRemainingSeconds, startSleepTimer } = sleepTimer;
+
+const book = {
+  id: "librivox:42",
+  title: "The Book",
+  authors: ["Ann Author", "Bo Writer"],
+  cover: "https://archive.org/cover.jpg",
+  chapters: [
+    { id: "s2", index: 1, title: "Two", streamUrl: "https://archive.org/2.mp3", durationSec: 300 },
+    { id: "s1", index: 0, title: "One", streamUrl: "https://archive.org/1.mp3", durationSec: 600 },
+    { id: "s3", index: 2, title: "Three", streamUrl: "https://archive.org/3.mp3" },
+    { id: "bad", index: 3, title: "No stream", streamUrl: " " },
+  ],
+};
+
+test("chapters play in index order and skip entries without a stream", () => {
+  assert.deepEqual(
+    chapterList(book).map((chapter) => chapter.id),
+    ["s1", "s2", "s3"],
+  );
+  const track = chapterTrack(book, chapterList(book)[0]);
+  assert.equal(track.id, "audiobook:librivox:42:s1");
+  assert.equal(track.connectorId, "audiobook");
+  assert.equal(track.playbackUrl, "https://archive.org/1.mp3");
+  assert.equal(track.artist, "Ann Author, Bo Writer");
+  assert.equal(track.durationSeconds, 600);
+  assert.equal(track.durationLabel, "10:00");
+  assert.equal(chapterTrack(book, chapterList(book)[2]).durationSeconds, 0);
+});
+
+test("next and previous walk embedded markers before files", () => {
+  const markers = [
+    { title: "A", startSeconds: 0 },
+    { title: "B", startSeconds: 100 },
+    { title: "C", startSeconds: 200 },
+  ];
+  assert.equal(markerAt(markers, 150), 1);
+  assert.deepEqual(nextChapterTarget(1, 0, markers, 150), { kind: "seek", position: 200 });
+  assert.equal(nextChapterTarget(1, 0, markers, 250), null, "the last marker of the last file");
+  assert.deepEqual(nextChapterTarget(3, 0, [], 10), { kind: "chapter", index: 1 });
+  assert.equal(nextChapterTarget(3, 2, [], 10), null);
+
+  assert.deepEqual(previousChapterTarget(0, markers, 150), { kind: "seek", position: 100 });
+  assert.deepEqual(previousChapterTarget(0, markers, 101), { kind: "seek", position: 0 });
+  assert.deepEqual(previousChapterTarget(2, [], 40), { kind: "seek", position: 0 });
+  assert.deepEqual(previousChapterTarget(2, [], 2), { kind: "chapter", index: 1 });
+  assert.deepEqual(previousChapterTarget(0, [], 2), { kind: "seek", position: 0 });
+});
+
+test("the sleep timer counts real time and fades over its last ten seconds", () => {
+  assert.equal(startSleepTimer(0, 0), null);
+  const timer = startSleepTimer(15, 1000)!;
+  assert.deepEqual(timer, { kind: "minutes", minutes: 15, endsAt: 1000 + 15 * 60_000 });
+  const chapter = { position: 50, duration: 80, speed: 2 };
+  assert.equal(sleepRemainingSeconds(timer, 1000, chapter), 900);
+  assert.equal(sleepRemainingSeconds({ kind: "chapter" }, 0, chapter), 15, "media time over speed");
+  assert.equal(sleepRemainingSeconds({ kind: "chapter" }, 0, { ...chapter, duration: 0 }), null);
+  assert.equal(sleepFadeLevel(null), 1);
+  assert.equal(sleepFadeLevel(30), 1);
+  assert.equal(sleepFadeLevel(5), 0.5);
+  assert.equal(sleepFadeLevel(0), 0);
+});
+
+function evaluate(file: string, mocks: Record<string, unknown>) {
+  const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+  const js = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const exports: Record<string, any> = {};
+  const require = (name: string) => {
+    if (!(name in mocks)) throw new Error(`Unexpected import ${name}`);
+    return mocks[name];
+  };
+  new Function("require", "exports", js)(require, exports);
+  return exports;
+}
+
+const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+function bookPlayer(saved: progress.BookProgress | null = null) {
+  const calls: Array<{ command: string; args?: any }> = [];
+  const saves: Array<{ entry: progress.BookProgress; settled: boolean }> = [];
+  let musicReleases = 0;
+  let engineHandler: ((event: { payload: any }) => void) | null = null;
+  const musicListeners = new Set<() => void>();
+  const music = { phase: "playing", volume: 0.6 };
+  const bar = evaluate("lib/music/bar-owner.ts", {});
+  const player = evaluate("lib/audiobooks/book-mode/player.ts", {
+    "@tauri-apps/api/core": {
+      invoke: async (command: string, args?: any) => {
+        calls.push({ command, args });
+        if (command === "music_book_play") return args.speed;
+        if (command === "music_book_chapters") return [];
+        return null;
+      },
+    },
+    "@tauri-apps/api/event": {
+      listen: async (_name: string, handler: (event: { payload: any }) => void) => {
+        engineHandler = handler;
+        return () => {};
+      },
+    },
+    react: { useSyncExternalStore: () => null },
+    "@/lib/media-session": { updateMediaControls: () => {} },
+    "@/lib/music/bar-owner": bar,
+    "@/lib/music/player": {
+      getMusicState: () => music,
+      subscribeMusic: (listener: () => void) => {
+        musicListeners.add(listener);
+        return () => musicListeners.delete(listener);
+      },
+      releaseMusicEngine: () => {
+        musicReleases += 1;
+        music.phase = "paused";
+        for (const listener of musicListeners) listener();
+      },
+    },
+    "../progress": { ...progress, readBookProgress: () => saved },
+    "../progress-sync": {
+      saveBookProgress: (entry: progress.BookProgress, settled: boolean) =>
+        saves.push({ entry, settled }),
+    },
+    "./chapters": chapters,
+    "./sleep-timer": sleepTimer,
+  });
+  const emit = (payload: Record<string, unknown>, chapterId = "s2") =>
+    engineHandler?.({
+      payload: {
+        trackId: `audiobook:${book.id}:${chapterId}`,
+        connectorId: "audiobook",
+        ...payload,
+      },
+    });
+  const startMusic = () => {
+    music.phase = "resolving";
+    for (const listener of musicListeners) listener();
+  };
+  return { player, bar, calls, saves, emit, startMusic, releases: () => musicReleases };
+}
+
+test("a book resumes its saved chapter and speed, pauses music and takes the bar", async () => {
+  const saved = { ...progressEntry(), chapterId: "s2", chapterIndex: 1, offset: 65, speed: 2.25 };
+  const { player, bar, calls, emit, releases } = bookPlayer(saved);
+  await player.playBook(book);
+  assert.equal(bar.getPlayerBarOwner(), "book");
+  assert.equal(releases(), 1, "music hands over the engine");
+  const play = calls.find((call) => call.command === "music_book_play");
+  assert.equal(play?.args.track.id, "audiobook:librivox:42:s2");
+  assert.equal(play?.args.speed, 2.25);
+  assert.equal(play?.args.volume, 0.6);
+
+  emit({ event: "file-loaded" });
+  assert.deepEqual(
+    calls.find((call) => call.command === "music_engine_seek")?.args,
+    { position: 60 },
+    "resume rewinds five seconds",
+  );
+  assert.equal(player.getBookModeState().phase, "playing");
+});
+
+test("pause saves at once, chapter ends advance, and music taking over parks the book", async () => {
+  const { player, bar, calls, saves, emit, startMusic } = bookPlayer();
+  await player.playBook(book);
+  emit({ event: "file-loaded" }, "s1");
+  emit({ event: "property-change", name: "time-pos", data: 42 }, "s1");
+  emit({ event: "property-change", name: "pause", data: true }, "s1");
+  assert.equal(player.getBookModeState().phase, "paused");
+  const settled = saves.at(-1)!;
+  assert.equal(settled.settled, true);
+  assert.equal(settled.entry.offset, 42);
+  assert.equal(settled.entry.chapterId, "s1");
+
+  emit({ event: "property-change", name: "time-pos", data: 5 }, "other");
+  assert.equal(player.getBookModeState().position, 42, "another chapter's events are ignored");
+
+  emit({ event: "end-file", reason: "eof" }, "s1");
+  await tick();
+  const plays = calls.filter((call) => call.command === "music_book_play");
+  assert.equal(plays.at(-1)?.args.track.id, "audiobook:librivox:42:s2");
+
+  startMusic();
+  assert.equal(bar.getPlayerBarOwner(), "music", "the last one started wins the bar");
+  assert.equal(player.getBookModeState().phase, "paused");
+  assert.equal(saves.at(-1)?.entry.chapterId, "s2");
+  emit({ event: "property-change", name: "pause", data: false }, "s2");
+  assert.equal(player.getBookModeState().phase, "paused", "a parked book ignores the engine");
+});
+
+test("speed is clamped to 3x and the end-of-chapter sleep timer pauses instead of advancing", async () => {
+  const { player, calls, emit } = bookPlayer();
+  await player.playBook(book);
+  player.setBookSpeed(4);
+  assert.equal(player.getBookModeState().speed, 3);
+  assert.deepEqual(calls.find((call) => call.command === "music_book_speed")?.args, { speed: 3 });
+
+  player.setBookSleepTimer("chapter");
+  emit({ event: "end-file", reason: "eof" }, "s1");
+  await tick();
+  assert.equal(calls.filter((call) => call.command === "music_book_play").length, 1);
+  assert.deepEqual(calls.at(-1), { command: "music_engine_pause", args: { paused: true } });
+  assert.equal(player.getBookModeState().sleep, null);
+  assert.equal(player.getBookModeState().phase, "paused");
+});
+
+test("closing the book stops the engine and returns the bar to music", async () => {
+  const { player, bar, calls } = bookPlayer();
+  await player.playBook(book);
+  await player.closeBook();
+  assert.equal(bar.getPlayerBarOwner(), "music");
+  assert.equal(player.getBookModeState().book, null);
+  assert.deepEqual(calls.at(-1), { command: "music_engine_stop", args: { unpause: false } });
+});
+
+function progressEntry(): progress.BookProgress {
+  return {
+    bookId: book.id,
+    chapterId: "s1",
+    chapterIndex: 0,
+    offset: 0,
+    percent: 0,
+    speed: 1,
+    finished: false,
+    updatedAt: 1,
+  };
+}

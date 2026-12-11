@@ -121,6 +121,15 @@ impl MusicEngine {
         Ok(())
     }
 
+    /// Plays the current session as an audiobook at `speed`; returns the applied speed.
+    pub async fn set_book_speed(&self, speed: f64) -> Result<f64, String> {
+        self.deck().set_book_speed(speed).await
+    }
+
+    pub async fn book_chapters(&self) -> Vec<super::audio::BookChapterMark> {
+        self.deck().book_chapters().await
+    }
+
     pub async fn seek(&self, position: f64) -> Result<(), String> {
         self.deck().seek(position).await?;
         self.broadcast.mirror_seek(position).await;

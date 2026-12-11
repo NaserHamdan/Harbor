@@ -12,7 +12,7 @@ const ABI:u32=1;
 #[derive(Deserialize)]
 #[serde(tag="command",rename_all="snake_case")]
 enum Request{Handshake,ParseM3u{path:String},RenderM3u{tracks:Vec<(MusicTrack,String)>},ReadTags{path:String,covers:String},BatchReadTags{paths:Vec<String>,covers:String},ReadAudioProperties{path:String},MpvPlay{deck:u8,url:String,track_id:String,connector_id:Option<String>,volume:f64,
-        #[serde(default)]headers:std::collections::BTreeMap<String,String>},MpvPause{deck:u8,paused:bool},MpvSeek{deck:u8,seconds:f64},MpvVolume{deck:u8,volume:f64},MpvStop{deck:u8},MpvCrossfade{position:f64},MpvState{deck:u8},MpvLoop{deck:u8,start:Option<f64>,end:Option<f64>},MpvScratch{deck:u8,position:f64,rate:f64,holding:bool},MpvMute{deck:u8,muted:bool},MpvAudioSettingsGet,MpvAudioSettingsSet{settings:harbor_music_module::audio::MusicAudioSettings},MpvMeterSet{enabled:bool},MpvMeterSnapshot{deck:u8},MpvBroadcastStart{device:String},MpvBroadcastStop,MpvBroadcastStatus,
+        #[serde(default)]headers:std::collections::BTreeMap<String,String>},MpvPause{deck:u8,paused:bool},MpvSeek{deck:u8,seconds:f64},MpvVolume{deck:u8,volume:f64},MpvStop{deck:u8},MpvCrossfade{position:f64},MpvState{deck:u8},MpvLoop{deck:u8,start:Option<f64>,end:Option<f64>},MpvScratch{deck:u8,position:f64,rate:f64,holding:bool},MpvMute{deck:u8,muted:bool},MpvBookSpeed{deck:u8,speed:f64},MpvBookChapters{deck:u8},MpvAudioSettingsGet,MpvAudioSettingsSet{settings:harbor_music_module::audio::MusicAudioSettings},MpvMeterSet{enabled:bool},MpvMeterSnapshot{deck:u8},MpvBroadcastStart{device:String},MpvBroadcastStop,MpvBroadcastStatus,
     SpotifyConnect{credentials:String,cache_path:String,device_id:String},
     SpotifyPlay{source_id:String,track_id:String,volume:f64},
     SpotifyPreload{source_id:String},
@@ -38,6 +38,8 @@ fn handle(req:Request)->Result<serde_json::Value,String>{
   Request::MpvLoop{deck,start,end}=>ENGINE.with(|host|host.borrow_mut().set_loop(deck,start,end).map(|()|serde_json::Value::Null)),
   Request::MpvScratch{deck,position,rate,holding}=>ENGINE.with(|host|host.borrow_mut().scratch(deck,position,rate,holding).map(|v|serde_json::json!(v))),
   Request::MpvMute{deck,muted}=>ENGINE.with(|host|host.borrow_mut().mute(deck,muted).map(|()|serde_json::Value::Null)),
+  Request::MpvBookSpeed{deck,speed}=>ENGINE.with(|host|host.borrow_mut().book_speed(deck,speed).map(|v|serde_json::json!(v))),
+  Request::MpvBookChapters{deck}=>ENGINE.with(|host|serde_json::to_value(host.borrow().book_chapters(deck)?).map_err(|e|e.to_string())),
   Request::MpvBroadcastStart{device}=>ENGINE.with(|host|host.borrow_mut().broadcast_start(&device)),
   Request::MpvBroadcastStop=>ENGINE.with(|host|host.borrow_mut().broadcast_stop()),
   Request::MpvBroadcastStatus=>ENGINE.with(|host|Ok(host.borrow().broadcast_status())),

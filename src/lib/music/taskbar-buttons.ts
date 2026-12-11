@@ -4,6 +4,7 @@ import { isMusicLiked } from "./liked";
 import { setMusicWindowTitle } from "./window-title";
 import { clearMediaControls, mediaKeyGate, updateMediaControls } from "@/lib/media-session";
 import { subscribeVideoMediaKeyOwner, videoOwnsMediaKeys } from "@/lib/player/media-key-owner";
+import { activeBookTransport, subscribePlayerBarOwner } from "./bar-owner";
 import {
   getMusicState,
   nextMusic,
@@ -25,6 +26,11 @@ let lastPushed = "";
 let lastArt = "";
 
 function run(action: string): void {
+  const book = activeBookTransport();
+  if (book) {
+    book.key(action === "toggle" ? "playpause" : action);
+    return;
+  }
   const state = getMusicState();
   if (!state.current) return;
   switch (action) {
@@ -60,6 +66,11 @@ function run(action: string): void {
 
 function mediaKey(action: string): void {
   if (videoOwnsMediaKeys()) return;
+  const book = activeBookTransport();
+  if (book) {
+    if (mediaKeyGate("music")) book.key(action);
+    return;
+  }
   const state = getMusicState();
   if (!state.current || !mediaKeyGate("music")) return;
   const playing = state.phase === "playing";
@@ -87,6 +98,11 @@ function mediaKey(action: string): void {
 /** Without this the OS never learns Harbor is playing music, so the media keys go elsewhere. */
 function pushSession(): void {
   if (videoOwnsMediaKeys()) return;
+  const book = activeBookTransport();
+  if (book) {
+    book.publish();
+    return;
+  }
   const state = getMusicState();
   const track = state.current;
   if (!track || state.phase === "idle" || state.phase === "error") {
@@ -175,6 +191,10 @@ export function startMusicTaskbarButtons(): () => void {
     })
     .catch(() => {});
   const unsubscribe = subscribeMusic(push);
+  const unsubscribeBar = subscribePlayerBarOwner(() => {
+    lastPushed = "";
+    push();
+  });
   // Video takes ownership while its player is mounted. Once it closes,
   // republish any loaded music track after the video cleanup clears SMTC.
   const unsubscribeOwner = subscribeVideoMediaKeyOwner((owns) => {
@@ -187,6 +207,7 @@ export function startMusicTaskbarButtons(): () => void {
   return () => {
     live = false;
     unsubscribe();
+    unsubscribeBar();
     unsubscribeOwner();
     setMusicWindowTitle(null, null);
     pushArtwork(null);

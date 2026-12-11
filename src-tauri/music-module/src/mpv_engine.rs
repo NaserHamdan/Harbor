@@ -32,6 +32,8 @@ struct Deck {
     volume: f64,
     gain: f64,
     spectrum: Arc<Mutex<spectrum::Spectrum>>,
+    /// Set while this deck plays an audiobook; cleared by every new `play`.
+    book_speed: Option<f64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -208,7 +210,10 @@ impl MusicMpvEngine {
         // If any update fails, restore the previous configuration.
         for (index,deck) in self.decks.iter().enumerate() {
             if let Some(player)=deck.player.as_ref() {
-                let mut requested=updated.clone();
+                let mut requested=match deck.book_speed {
+                    Some(speed)=>updated.for_book(speed),
+                    None=>updated.clone(),
+                };
                 if index==1 {
                     if let Some(device)=self.broadcast_device.as_ref() {
                         requested.device=device.clone();
@@ -218,7 +223,11 @@ impl MusicMpvEngine {
                 if let Err(error)=apply_audio(player,&requested) {
                     for old in &self.decks {
                         if let Some(player)=old.player.as_ref() {
-                            let _=apply_audio(player,&self.settings);
+                            let previous=match old.book_speed {
+                                Some(speed)=>self.settings.for_book(speed),
+                                None=>self.settings.clone(),
+                            };
+                            let _=apply_audio(player,&previous);
                         }
                     }
                     return Err(error);
@@ -280,6 +289,7 @@ impl MusicMpvEngine {
         self.decks[index].track_id = Some(track_id.to_owned());
         self.decks[index].connector_id = connector_id.map(str::to_owned);
         self.decks[index].source_url=Some(url.to_owned());
+        self.decks[index].book_speed=None;
         self.decks[index].volume = self.settings.clamp_volume(volume);
         self.decks[index].spectrum = spectrum;
         if index==0 {
@@ -480,6 +490,31 @@ impl MusicMpvEngine {
         Ok(player.get_property::<f64>("time-pos").unwrap_or(position))
     }
 
+    /// Plays the deck's current session as an audiobook at `speed` (0.5 to 3.0).
+    pub fn book_speed(&mut self, deck: u8, speed: f64) -> Result<f64, String> {
+        let index = deck_index(deck)?;
+        let speed = crate::audio::book_speed(speed);
+        let Some(player) = self.decks[index].player.as_ref() else {
+            return Err("No audiobook is playing".into());
+        };
+        player.set_property("audio-pitch-correction", "yes").map_err(|e| e.to_string())?;
+        player.set_property("speed", speed).map_err(|e| e.to_string())?;
+        self.decks[index].book_speed = Some(speed);
+        Ok(speed)
+    }
+
+    pub fn book_chapters(&self, deck: u8) -> Result<Vec<crate::audio::BookChapterMark>, String> {
+        let index = deck_index(deck)?;
+        let Some(player) = self.decks[index].player.as_ref() else {
+            return Ok(Vec::new());
+        };
+        let count = player.get_property::<i64>("chapter-list/count").unwrap_or(0);
+        Ok(crate::audio::chapter_marks(count, |chapter| (
+            player.get_property::<String>(&format!("chapter-list/{chapter}/title")).ok(),
+            player.get_property::<f64>(&format!("chapter-list/{chapter}/time")).ok(),
+        )))
+    }
+
     pub fn mute(&mut self, deck:u8, muted:bool) -> Result<(),String> {
         let index=deck_index(deck)?;
         if let Some(player)=&self.decks[index].player {
@@ -624,7 +659,7 @@ fn spawn_mpv_events(
     for (name,format,id) in [
         ("time-pos",Format::Double,1),("duration",Format::Double,2),
         ("pause",Format::Flag,3),("volume",Format::Double,4),
-        ("eof-reached",Format::Flag,5),
+        ("eof-reached",Format::Flag,5),("chapter",Format::Int64,6),
     ] {
         context.observe_property(name,format,id)
             .map_err(|e|format!("Music event subscription: {e}"))?;

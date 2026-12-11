@@ -70,6 +70,7 @@ function player() {
       withoutLiked: (ids: readonly string[], t: any) => ids.filter((id: string) => id !== t.id),
     },
     "./source-selection": { selectSourceCandidate },
+    "./bar-owner": { getPlayerBarOwner: () => "music" },
     "./source-version": {
       compatibleVocalVersion: () => true,
       shouldResolvePreferredSource: () => false,
