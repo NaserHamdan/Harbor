@@ -106,7 +106,7 @@ function manifest() {
   };
 }
 
-const RELEASES = "https://github.com/HarborCommunity/Harbor/releases/download";
+const RELEASES = "https://github.com/NaserHamdan/Harbor/releases/download";
 
 // The latest.json scripts/updater-manifest.mjs writes for one release.
 function latestManifest(platform = "windows-x86_64", version = "0.9.123", tag = `v${version}`) {
@@ -810,7 +810,7 @@ test("manual downloads open GitHub without guessing another platform's asset", a
   for (const platform of ["darwin-x86_64", "darwin-aarch64", "windows-aarch64", "linux-x86_64"]) {
     const h = harness({ platform });
     await h.updater.openManualDownload();
-    assert.deepEqual(h.calls.manualUrls, ["https://github.com/HarborCommunity/Harbor/releases"]);
+    assert.deepEqual(h.calls.manualUrls, ["https://github.com/NaserHamdan/Harbor/releases"]);
     assert.equal(h.calls.download + h.calls.install + h.calls.launch, 0);
   }
 });
@@ -1083,7 +1083,7 @@ test("a newest release without latest.json reads as up to date", async () => {
 test("a network failure during the latest.json check still reports an error", async () => {
   const h = harness();
   h.config.checkRejection =
-    "error sending request for url (https://github.com/HarborCommunity/Harbor/releases/latest/download/latest.json)";
+    "error sending request for url (https://github.com/NaserHamdan/Harbor/releases/latest/download/latest.json)";
   await h.updater.checkForUpdate(true);
   assert.equal(h.updater.useUpdate().status, "error");
 });
