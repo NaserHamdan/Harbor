@@ -89,6 +89,7 @@ import adaptation from "./en/adaptation";
 import production from "./en/production";
 import criticism from "./en/criticism";
 import soundtrack from "./en/soundtrack";
+import audiobooks from "./en/audiobooks";
 
 const en: Record<string, string> = {
   // First, so every English entry below wins; other languages reach these through the en fallback.
@@ -510,6 +511,7 @@ const en: Record<string, string> = {
   ...playOrders,
   ...ebookPdf,
   ...readerTools,
+  ...audiobooks,
 };
 
 export default en;

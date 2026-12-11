@@ -132,6 +132,7 @@ import liveWeb from "./vi/live-web";
 import nytTv from "./vi/nyt-tv";
 
 import gameAchievements from "./vi/game-achievements";
+import audiobooks from "./vi/audiobooks";
 
 const vi: Record<string, string> = {
   "collections.feed.more": "Tải thêm bộ sưu tập",
@@ -488,6 +489,7 @@ const vi: Record<string, string> = {
     "Refract không thể xác nhận thay đổi danh sách muốn xem. Hãy thử lại.",
   "Refract HTTP {status}": "Refract HTTP {status}",
   ...readerTools,
+  ...audiobooks,
 };
 
 export default vi;

@@ -107,6 +107,7 @@ import liveWeb from "./hi/live-web";
 import nytTv from "./hi/nyt-tv";
 
 import gameAchievements from "./hi/game-achievements";
+import audiobooks from "./hi/audiobooks";
 
 const hi: Record<string, string> = {
   "collections.feed.more": "और संग्रह लोड करें",
@@ -431,6 +432,7 @@ const hi: Record<string, string> = {
     "Refract वॉचलिस्ट में बदलाव की पुष्टि नहीं कर सका। फिर कोशिश करें।",
   "Refract HTTP {status}": "Refract HTTP {status}",
   ...readerTools,
+  ...audiobooks,
 };
 
 export default hi;

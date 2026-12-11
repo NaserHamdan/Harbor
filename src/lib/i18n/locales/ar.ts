@@ -142,6 +142,7 @@ import gameAchievements from "./ar/game-achievements";
 import queueBasket from "./ar/queue-basket";
 import smartPicture from "./ar/smart-picture";
 import liveWeb from "./ar/live-web";
+import audiobooks from "./ar/audiobooks";
 
 const ar: Record<string, string> = {
   "collections.feed.more": "تحميل المزيد من المجموعات",
@@ -502,6 +503,7 @@ const ar: Record<string, string> = {
     "تعذر على Refract تأكيد تغيير قائمة المشاهدة. حاول مجددًا.",
   "Refract HTTP {status}": "Refract HTTP {status}",
   ...readerTools,
+  ...audiobooks,
 };
 
 export default ar;

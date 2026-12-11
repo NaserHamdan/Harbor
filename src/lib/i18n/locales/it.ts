@@ -110,6 +110,7 @@ import liveWeb from "./it/live-web";
 import nytTv from "./it/nyt-tv";
 
 import gameAchievements from "./it/game-achievements";
+import audiobooks from "./it/audiobooks";
 
 const it: Record<string, string> = {
   "collections.feed.more": "Carica altre raccolte",
@@ -445,6 +446,7 @@ const it: Record<string, string> = {
     "Refract non ha potuto confermare la modifica della lista. Riprova.",
   "Refract HTTP {status}": "Refract HTTP {status}",
   ...readerTools,
+  ...audiobooks,
 };
 
 export default it;

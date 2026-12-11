@@ -112,6 +112,7 @@ import liveWeb from "./ko/live-web";
 import nytTv from "./ko/nyt-tv";
 
 import gameAchievements from "./ko/game-achievements";
+import audiobooks from "./ko/audiobooks";
 
 const ko: Record<string, string> = {
   "collections.feed.more": "컬렉션 더 불러오기",
@@ -447,6 +448,7 @@ const ko: Record<string, string> = {
     "Refract가 시청 목록 변경을 확인하지 못했습니다. 다시 시도하세요.",
   "Refract HTTP {status}": "Refract HTTP {status}",
   ...readerTools,
+  ...audiobooks,
 };
 
 export default ko;
