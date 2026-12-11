@@ -1,6 +1,8 @@
 import { safeFetch } from "@/lib/safe-fetch";
 import { decodeChapterId, isDigits, makeClient, makeServer, type SuwayomiServer } from "./model";
-import { gqlChapterIdForIndex } from "./graphql";
+import { gqlChapterIdForIndex, gqlDeleteDownloadedChapters } from "./graphql";
+import { notifySuwayomiProgressPushed } from "./progress-events";
+import { autoDeleteReadEnabled } from "./auto-delete";
 
 export type SyncTarget = { server: SuwayomiServer; mangaId: string; key: string };
 
@@ -85,6 +87,16 @@ export async function pushChapterProgress(
   const id = await gqlChapterIdForIndex(makeClient(server), parsed.mangaId, parsed.key).catch(
     () => null,
   );
-  if (id && (await gqlUpdate(server, id, finished, lastPageRead))) return true;
-  return restUpdate(server, parsed.mangaId, parsed.key, finished, lastPageRead);
+  const ok =
+    (id != null && (await gqlUpdate(server, id, finished, lastPageRead))) ||
+    (await restUpdate(server, parsed.mangaId, parsed.key, finished, lastPageRead));
+  if (ok && finished) {
+    if (id != null && autoDeleteReadEnabled()) {
+      await gqlDeleteDownloadedChapters(makeClient(server), [Number(id)]).catch((error) =>
+        console.warn("[suwayomi] could not delete the read chapter's download", error),
+      );
+    }
+    notifySuwayomiProgressPushed();
+  }
+  return ok;
 }

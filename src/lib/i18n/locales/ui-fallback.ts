@@ -4115,6 +4115,27 @@ const uiFallback: Record<string, string> = {
     "Display detailed playback metrics, GPU shader render timings, demuxer cache, and stream color pipelines when pressing I.",
   "Show mpv's interactive console, live render logs, and command prompt when pressing ` or ~ during playback.":
     "Show mpv's interactive console, live render logs, and command prompt when pressing ` or ~ during playback.",
+  "{n} unread": "{n} unread",
+  "{n} chapters": "{n} chapters",
+  "{n} ch": "{n} ch",
+  "Unread only": "Unread only",
+  "You're all caught up.": "You're all caught up.",
+  "Plex servers": "Plex servers",
+  "Choose a server": "Choose a server",
+  Owned: "Owned",
+  "Shared with you": "Shared with you",
+  Online: "Online",
+  Offline: "Offline",
+  "Every unread chapter is already on the server.":
+    "Every unread chapter is already on the server.",
+  "Queued {n} unread chapters on the server.": "Queued {n} unread chapters on the server.",
+  "The server did not accept the downloads.": "The server did not accept the downloads.",
+  "Download every unread chapter on your Suwayomi server":
+    "Download every unread chapter on your Suwayomi server",
+  "Download unread to server": "Download unread to server",
+  "Delete a chapter's server download after you finish reading it in Harbor":
+    "Delete a chapter's server download after you finish reading it in Harbor",
+  "Auto-delete when read": "Auto-delete when read",
 };
 
 export default uiFallback;

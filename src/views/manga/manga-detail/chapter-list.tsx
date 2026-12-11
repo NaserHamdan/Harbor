@@ -34,6 +34,7 @@ import {
   type MangaDownloadInfo,
 } from "@/lib/manga-downloads";
 import { activeMangaSourceId, listMangaSources, sourceIconUrl } from "@/lib/manga/sources";
+import { ServerDownloadControls } from "./server-download-controls";
 import { chapterGroupKey } from "@/lib/manga/chapter-identity";
 import { useMangaChapterContext } from "@/lib/use-manga-chapter-context";
 
@@ -878,6 +879,7 @@ export function ChapterList({
               )}
             </button>
           )}
+          {mangaId && <ServerDownloadControls mangaId={mangaId} sourceId={ownSourceId(mangaId)} />}
           {sourceOptions.length > 1 && (
             <SourceFilterDropdown
               options={sourceOptions}

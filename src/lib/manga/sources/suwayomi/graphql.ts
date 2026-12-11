@@ -247,12 +247,81 @@ export async function gqlLibrary(client: SuwayomiClient): Promise<any[]> {
   const data = await gql(
     client,
     `query { mangas(condition: { inLibrary: true }) {
-      nodes { id title thumbnailUrl author artist status description sourceId }
+      nodes { id title thumbnailUrl author artist status description sourceId inLibraryAt }
     } }`,
   );
   if (data == null) throw new Error("Suwayomi server did not respond");
   const nodes = data?.mangas?.nodes;
   return Array.isArray(nodes) ? nodes : [];
+}
+
+export type SuwayomiChapterCounts = { total: number; unread: number };
+
+/** Total and unread chapter counts for many server manga in one request. */
+export async function gqlChapterCounts(
+  client: SuwayomiClient,
+  mangaIds: number[],
+): Promise<Map<number, SuwayomiChapterCounts>> {
+  const out = new Map<number, SuwayomiChapterCounts>();
+  if (mangaIds.length === 0) return out;
+  const data = await gqlData(
+    client,
+    `query($ids: [Int!]!) { mangas(filter: { id: { in: $ids } }) {
+      nodes { id unreadCount chapters { totalCount } }
+    } }`,
+    { ids: mangaIds },
+  );
+  const nodes = data?.mangas?.nodes;
+  if (!Array.isArray(nodes)) throw new Error("suwayomi_graphql_shape");
+  for (const node of nodes) {
+    const id = Number(node?.id);
+    const total = Number(node?.chapters?.totalCount);
+    const unread = Number(node?.unreadCount);
+    if (!Number.isFinite(id) || !Number.isFinite(total) || !Number.isFinite(unread)) continue;
+    out.set(id, { total, unread });
+  }
+  return out;
+}
+
+/** Server chapter ids of a manga that are unread and not yet downloaded on the server. */
+export async function gqlUnreadUndownloadedChapterIds(
+  client: SuwayomiClient,
+  mangaId: number,
+): Promise<number[]> {
+  const data = await gqlData(
+    client,
+    `query($id: Int!) { manga(id: $id) { chapters { nodes { id isRead isDownloaded } } } }`,
+    { id: mangaId },
+  );
+  const nodes = data?.manga?.chapters?.nodes;
+  if (!Array.isArray(nodes)) throw new Error("suwayomi_graphql_shape");
+  return nodes
+    .filter((n: any) => !n?.isRead && !n?.isDownloaded && Number.isFinite(Number(n?.id)))
+    .map((n: any) => Number(n.id));
+}
+
+export async function gqlEnqueueChapterDownloads(
+  client: SuwayomiClient,
+  chapterIds: number[],
+): Promise<void> {
+  if (chapterIds.length === 0) return;
+  await gqlMutation(
+    client,
+    `mutation($ids: [Int!]!) { enqueueChapterDownloads(input: { ids: $ids }) { clientMutationId } }`,
+    { ids: chapterIds },
+  );
+}
+
+export async function gqlDeleteDownloadedChapters(
+  client: SuwayomiClient,
+  chapterIds: number[],
+): Promise<void> {
+  if (chapterIds.length === 0) return;
+  await gqlMutation(
+    client,
+    `mutation($ids: [Int!]!) { deleteDownloadedChapters(input: { ids: $ids }) { clientMutationId } }`,
+    { ids: chapterIds },
+  );
 }
 
 export async function gqlCategories(client: SuwayomiClient): Promise<any[]> {

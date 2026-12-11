@@ -5,8 +5,17 @@ import { syncDurableStore } from "./durable-store";
 import { setMangaInLibrary } from "./manga/api";
 import { dedupeMangaFavorites } from "./manga/favorites-cleanup";
 import { notifyMangaLibraryChanged } from "./manga/library-events";
-import { activeMangaSourceId, listMangaSources } from "./manga/sources";
+import { activeMangaSourceId, listMangaSources, subscribeMangaSources } from "./manga/sources";
 import { MangaFavoritesContext as Ctx } from "./manga-favorites-context";
+import {
+  clearLibraryChangePending,
+  markLibraryChangePending,
+  onMangaLibrarySyncRequest,
+  syncStarsWithServers,
+} from "./manga/library-sync";
+
+const SYNC_INTERVAL_MS = 5 * 60_000;
+const FOCUS_SYNC_MS = 60_000;
 
 export type MangaFavEntry = {
   id: string;
@@ -21,15 +30,25 @@ const PREFIX = "harbor.mangafav.v1.";
 const keyFor = (pid: string) => PREFIX + pid;
 const librarySync = new Map<string, Promise<void>>();
 
-function syncLibrary(id: string, inLibrary: boolean, sourceId = activeMangaSourceId()): void {
+function syncLibrary(
+  id: string,
+  inLibrary: boolean,
+  sourceId: string,
+  pid: string,
+  favId: string,
+): void {
   const owner = id.includes("::") ? id.slice(0, id.indexOf("::")) : sourceId;
   const source = listMangaSources().find((item) => item.id === owner);
   if (!source || source.kind !== "suwayomi") return;
+  // Kept until the server confirms, so the library sync neither undoes this change
+  // nor loses it while the server is unreachable.
+  markLibraryChangePending(pid, favId, inLibrary, source.id);
   const pending = librarySync.get(id) ?? Promise.resolve();
   const next = pending
     .catch(() => {})
     .then(async () => {
-      await setMangaInLibrary(id, inLibrary, sourceId, source.baseUrl);
+      if (await setMangaInLibrary(id, inLibrary, sourceId, source.baseUrl))
+        clearLibraryChangePending(pid, favId, inLibrary);
       notifyMangaLibraryChanged();
     });
   librarySync.set(id, next);
@@ -96,8 +115,21 @@ function loadItems(pid: string): { items: Map<string, MangaFavEntry>; cleaned: b
   const items = readMap(keyFor(pid));
   const entries = [...items.values()];
   if (entries.length < 2) return { items, cleaned: false };
-  const live = new Set(listMangaSources().map((source) => source.id));
-  const deduped = dedupeMangaFavorites(entries, live);
+  const sources = listMangaSources();
+  const live = new Set(sources.map((source) => source.id));
+  // A Suwayomi server's library is synced both ways, so its titles mirror the
+  // server exactly; collapsing two of them here would only be re-added by the sync.
+  const serverBacked = new Set(sources.filter((s) => s.kind === "suwayomi").map((s) => s.id));
+  const isServerBacked = (entry: MangaFavEntry) =>
+    entry.id.includes("::") && serverBacked.has(entry.id.slice(0, entry.id.indexOf("::")));
+  const kept = entries.filter(isServerBacked);
+  const deduped = [
+    ...kept,
+    ...dedupeMangaFavorites(
+      entries.filter((entry) => !isServerBacked(entry)),
+      live,
+    ),
+  ];
   if (deduped.length === entries.length) return { items, cleaned: false };
   return { items: new Map(deduped.map((entry) => [entry.id, entry])), cleaned: true };
 }
@@ -159,6 +191,41 @@ export function MangaFavoritesProvider({ children }: { children: ReactNode }) {
     setStored({ pid, items });
   }, [pid]);
 
+  useEffect(() => {
+    let stopped = false;
+    let lastRun = 0;
+    const run = () => {
+      if (stopped) return;
+      lastRun = Date.now();
+      void syncStarsWithServers(pid, (fn) => {
+        if (stopped || current.current.pid !== pid) return false;
+        const prev = current.current.items;
+        const next = fn(prev);
+        if (next === prev) return true;
+        if (!writeMap(keyFor(pid), next).ok) return false;
+        current.current = { pid, items: next };
+        setStored({ pid, items: next });
+        return true;
+      });
+    };
+    const onFocus = () => {
+      if (Date.now() - lastRun >= FOCUS_SYNC_MS) run();
+    };
+    run();
+    const timer = window.setInterval(run, SYNC_INTERVAL_MS);
+    window.addEventListener("focus", onFocus);
+    const offRequest = onMangaLibrarySyncRequest(run);
+    // Sources load after the first render; sync again once they are known.
+    const offSources = subscribeMangaSources(run);
+    return () => {
+      stopped = true;
+      offSources();
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      offRequest();
+    };
+  }, [pid]);
+
   const value = useMemo<MangaFavoritesStore>(
     () => ({
       items,
@@ -198,7 +265,13 @@ export function MangaFavoritesProvider({ children }: { children: ReactNode }) {
           });
           return { ok: false, reason: "storage", quota: saved.quota };
         }
-        syncLibrary(input.id, !removing, sourceId);
+        syncLibrary(
+          input.id,
+          !removing,
+          sourceId,
+          pid,
+          existing ?? qualifiedFavoriteId(input.id, sourceId),
+        );
         current.current = { pid, items: next };
         setStored({ pid, items: next });
         return { ok: true, added: !removing };
@@ -236,7 +309,7 @@ export function MangaFavoritesProvider({ children }: { children: ReactNode }) {
         current.current = { pid, items: next };
         setStored({ pid, items: next });
         // Keep the server library pointing at the live id so it stays openable.
-        if (id !== oldId) syncLibrary(id, true, sourceId);
+        if (id !== oldId) syncLibrary(id, true, sourceId, pid, id);
       },
       count: items.size,
     }),

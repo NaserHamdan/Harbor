@@ -28,7 +28,7 @@ import type {
   RefreshUnit,
 } from "@/lib/media-server/types";
 import { MEDIA_SERVER_QUALITIES } from "@/lib/media-server/quality";
-import { signInWithPlex } from "@/lib/media-server/plex-auth";
+import { signInWithPlex, type PlexServerCandidate } from "@/lib/media-server/plex-auth";
 import { useT } from "@/lib/i18n";
 import { Dropdown } from "@/components/dropdown";
 import { MediaServerBrand, mediaServerProviderName } from "@/components/media-server-brand";
@@ -96,6 +96,24 @@ function BusyButton({
       {children}
     </button>
   );
+}
+
+async function discoverFirst<T>(
+  addresses: readonly string[],
+  attempt: (address: string) => Promise<T>,
+  signal: AbortSignal,
+): Promise<T> {
+  let firstError: unknown;
+  for (const address of addresses) {
+    signal.throwIfAborted();
+    try {
+      return await attempt(address);
+    } catch (cause) {
+      if (signal.aborted) throw cause;
+      firstError ??= cause;
+    }
+  }
+  throw firstError ?? new Error("Could not find a media server at that address");
 }
 
 export function HomeServersTab() {
@@ -654,6 +672,8 @@ function ConnectionEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [plexStatus, setPlexStatus] = useState<"idle" | "opening" | "waiting" | "ready">("idle");
+  const [plexServers, setPlexServers] = useState<PlexServerCandidate[]>([]);
+  const [plexPick, setPlexPick] = useState("");
   const plexAbort = useRef<AbortController | null>(null);
   const connectionAbort = useRef<AbortController | null>(null);
   const profileId = useRef(activeProfileId());
@@ -691,10 +711,22 @@ function ConnectionEditor({
         const discoveredOrigin = await discoverExistingConnection(existing, origin, abort.signal);
         connection = { ...existing, origin: discoveredOrigin, name: name.trim() || existing.name };
       } else {
-        const found = await discoverAndAuthenticate(
-          provider,
-          origin,
-          provider === "plex" ? { token } : { username, password },
+        const picked = plexServers.find((server) => server.id === plexPick);
+        // A picked Plex server offers several addresses (local, public, relay); one
+        // the user did not edit is tried address by address until one answers.
+        const addresses =
+          provider === "plex" && picked && picked.origin === origin.trim()
+            ? picked.origins
+            : [origin];
+        const found = await discoverFirst(
+          addresses,
+          (address) =>
+            discoverAndAuthenticate(
+              provider,
+              address,
+              provider === "plex" ? { token } : { username, password },
+              abort.signal,
+            ),
           abort.signal,
         );
         const auth = found.auth;
@@ -737,6 +769,12 @@ function ConnectionEditor({
       : provider === "emby"
         ? "emby.local:8096"
         : "home.local:8096";
+  const pickPlexServer = (server: PlexServerCandidate) => {
+    setPlexPick(server.id);
+    setToken(server.token);
+    setOrigin(server.origin);
+    setName(server.name);
+  };
   const browserSignIn = async () => {
     if (plexStatus === "opening" || plexStatus === "waiting") return;
     plexAbort.current?.abort();
@@ -749,8 +787,10 @@ function ConnectionEditor({
         if (!abort.signal.aborted) setPlexStatus("waiting");
       });
       if (abort.signal.aborted || plexAbort.current !== abort) return;
-      const credential = servers.find((server) => server.available)?.token ?? servers[0]?.token;
-      if (credential) setToken(credential);
+      const first = servers.find((server) => server.available) ?? servers[0];
+      const credential = first?.token;
+      setPlexServers(servers);
+      if (first) pickPlexServer(first);
       setPlexStatus(credential ? "ready" : "idle");
       if (!credential)
         setError(t("Plex sign-in succeeded, but no server credential was returned."));
@@ -799,6 +839,8 @@ function ConnectionEditor({
                 setPassword("");
                 setToken("");
                 setTokenHelp(false);
+                setPlexServers([]);
+                setPlexPick("");
                 setPlexStatus("idle");
                 setError("");
               }}
@@ -844,12 +886,52 @@ function ConnectionEditor({
                 {t("Cancel")}
               </SButton>
             )}
-            {plexStatus === "ready" && (
+            {plexStatus === "ready" && plexServers.length === 0 && (
               <span className="text-[15.5px] font-medium leading-[22px] text-accent">
                 {t("Signed in. Enter your server address below.")}
               </span>
             )}
           </div>
+          {plexServers.length > 0 && (
+            <div role="radiogroup" aria-label={t("Plex servers")} className="flex flex-col gap-2">
+              <p className={ROW_TITLE}>{t("Choose a server")}</p>
+              {plexServers.map((server) => {
+                const selected = server.id === plexPick;
+                return (
+                  <button
+                    key={server.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={busy}
+                    onClick={() => pickPlexServer(server)}
+                    className={`flex w-full max-w-[520px] items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-start transition-colors ${
+                      selected
+                        ? "border-accent bg-accent/10"
+                        : "border-edge-soft bg-elevated/40 hover:bg-elevated/70"
+                    }`}
+                  >
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-[14.5px] font-medium text-ink">
+                        {server.name}
+                      </span>
+                      <span className="truncate text-[12.5px] text-ink-subtle" dir="ltr">
+                        {server.origin}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2 text-[12.5px]">
+                      <span className="text-ink-muted">
+                        {server.owned ? t("Owned") : t("Shared with you")}
+                      </span>
+                      <span className={server.available ? "text-accent" : "text-ink-subtle"}>
+                        {server.available ? t("Online") : t("Offline")}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
       <FieldBlock label={t("Server address")}>

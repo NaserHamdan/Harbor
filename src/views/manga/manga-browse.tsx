@@ -45,6 +45,12 @@ import {
   subscribeMangaLangFilter,
 } from "./manga-browse/langs";
 import { MangaCard } from "./manga-browse/manga-card";
+import { UnreadOnlyToggle } from "./chapter-count-badges";
+import {
+  filterUnread,
+  useMangaChapterCounts,
+  useMangaUnreadOnly,
+} from "@/lib/manga/chapter-counts";
 import { useOpenTitle } from "./use-open-title";
 import { PrivateReadingToggle } from "./private-reading-toggle";
 import { useMangaDownloadsCount } from "@/lib/manga-downloads";
@@ -397,6 +403,12 @@ export function MangaBrowse({
     }
     return list;
   }, [items, favItems, tagId, query, sortMode, statusFilter, orderRevision, reloadTick]);
+  const unreadOnly = useMangaUnreadOnly();
+  const chapterCounts = useMangaChapterCounts(displayItems);
+  const shownItems = useMemo(
+    () => (unreadOnly ? filterUnread(displayItems, chapterCounts) : displayItems),
+    [unreadOnly, displayItems, chapterCounts],
+  );
 
   // Search results follow the arranged extension order, with sources that have
   // no custom position falling in alphabetically after the ordered ones.
@@ -537,6 +549,8 @@ export function MangaBrowse({
               onClick={() => setStatusFilter(statusFilter === "ongoing" ? "all" : "ongoing")}
               label={t("Ongoing")}
             />
+            <span className="mx-1 h-5 w-px bg-edge-soft" />
+            <UnreadOnlyToggle />
           </>
         ) : (
           <div className="ms-auto">
@@ -579,12 +593,12 @@ export function MangaBrowse({
         <SkeletonGrid />
       ) : status === "error" ? (
         <BrowseError onRetry={reload} onManageSources={onManageSources} />
-      ) : displayItems.length === 0 ? (
+      ) : shownItems.length === 0 ? (
         <BrowseEmpty kind={emptyKind} onRetry={reload} />
       ) : (
         <>
           <div className="grid gap-x-4 gap-y-7" style={{ gridTemplateColumns: GRID }}>
-            {displayItems.map((m) => (
+            {shownItems.map((m) => (
               <MangaCard
                 key={m.id}
                 manga={m}

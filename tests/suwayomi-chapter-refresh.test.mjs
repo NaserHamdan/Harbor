@@ -137,7 +137,9 @@ test("reading progress never uses a REST index as a GraphQL chapter ID", async (
       makeServer: () => server,
       makeClient: () => client,
     },
-    "./graphql": { gqlChapterIdForIndex },
+    "./graphql": { gqlChapterIdForIndex, gqlDeleteDownloadedChapters: async () => {} },
+    "./progress-events": { notifySuwayomiProgressPushed: () => {} },
+    "./auto-delete": { autoDeleteReadEnabled: () => false },
   });
   assert.equal(await pushChapterProgress(server.base, "source~11354~61", 4, 44), true);
   assert.equal(requests.length, 1);
@@ -149,6 +151,55 @@ test("reading progress never uses a REST index as a GraphQL chapter ID", async (
   assert.equal(requests.length, 1);
   assert.match(requests[0].url, /manga\/11354\/chapter\/61$/);
   assert.equal(requests[0].init.method, "PATCH");
+});
+
+test("a finished chapter's server download is deleted only when auto-delete is on", async () => {
+  const deleted = [];
+  let pushed = 0;
+  let autoDelete = false;
+  const server = { base: "http://127.0.0.1:4567" };
+  const client = {
+    postJson: async () => ({
+      data: { chapters: { nodes: [{ id: 11370, mangaId: 11354, sourceOrder: 61 }] } },
+    }),
+  };
+  const { pushChapterProgress } = load("sync", {
+    "@/lib/safe-fetch": {
+      safeFetch: async () =>
+        new Response(JSON.stringify({ data: { updateChapter: { chapter: { id: 11370 } } } })),
+    },
+    "./model": {
+      ...model,
+      decodeChapterId: () => ({ mangaId: "11354", key: "61" }),
+      makeServer: () => server,
+      makeClient: () => client,
+    },
+    "./graphql": {
+      gqlChapterIdForIndex,
+      gqlDeleteDownloadedChapters: async (_client, ids) => {
+        deleted.push(...ids);
+      },
+    },
+    "./progress-events": {
+      notifySuwayomiProgressPushed: () => {
+        pushed += 1;
+      },
+    },
+    "./auto-delete": { autoDeleteReadEnabled: () => autoDelete },
+  });
+  // Mid-chapter progress neither deletes nor announces a finished read.
+  assert.equal(await pushChapterProgress(server.base, "source~11354~61", 4, 44), true);
+  assert.deepEqual(deleted, []);
+  assert.equal(pushed, 0);
+
+  assert.equal(await pushChapterProgress(server.base, "source~11354~61", 43, 44), true);
+  assert.deepEqual(deleted, []);
+  assert.equal(pushed, 1);
+
+  autoDelete = true;
+  assert.equal(await pushChapterProgress(server.base, "source~11354~61", 43, 44), true);
+  assert.deepEqual(deleted, [11370]);
+  assert.equal(pushed, 2);
 });
 
 test("same extension and chapter indexes on different servers do not overwrite progress", () => {

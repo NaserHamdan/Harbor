@@ -10,6 +10,15 @@ import { useMangaContext } from "@/lib/use-manga-context";
 import { observeWithin } from "@/lib/visibility";
 import { useProxiedImageSrc } from "@/lib/remote-image-proxy";
 import { useOpenTitle } from "./use-open-title";
+import {
+  filterUnread,
+  useMangaChapterCounts,
+  useMangaUnreadOnly,
+  type MangaChapterCounts,
+} from "@/lib/manga/chapter-counts";
+import { requestMangaLibrarySync } from "@/lib/manga/library-sync";
+import { useServerCategories } from "@/lib/manga/server-categories";
+import { ChapterCountBadges, UnreadOnlyToggle } from "./chapter-count-badges";
 
 type LibrarySection = "favorites" | "lists";
 
@@ -22,10 +31,12 @@ function FavCell({
   m,
   onOpen,
   missing = false,
+  counts,
 }: {
   m: MangaSummary & { sourceId?: string };
   onOpen: (item: MangaSummary) => void;
   missing?: boolean;
+  counts?: MangaChapterCounts;
 }) {
   const t = useT();
   const context = useMangaContext(
@@ -67,6 +78,7 @@ function FavCell({
             style={loaded ? { opacity: 1 } : { opacity: 0 }}
           />
         )}
+        <ChapterCountBadges counts={counts} />
       </div>
       <p className="line-clamp-2 text-[13px] font-medium leading-snug text-ink">{m.title}</p>
       {missing && (
@@ -93,6 +105,17 @@ export function MangaLibrary({ scrollRef }: { scrollRef: React.RefObject<HTMLEle
     (): MangaSummary[] => [...items.values()].sort((a, b) => b.addedAt - a.addedAt),
     [items],
   );
+  // Pull the server library now rather than waiting for the next timed sync.
+  useEffect(() => requestMangaLibrarySync(), []);
+  const counts = useMangaChapterCounts(favs);
+  const unreadOnly = useMangaUnreadOnly();
+  const categories = useServerCategories();
+  const [categoryKey, setCategoryKey] = useState("");
+  const category = categories.find((c) => c.key === categoryKey);
+  const shownFavs = useMemo(() => {
+    const inCategory = category ? favs.filter((m) => category.ids.has(m.id)) : favs;
+    return unreadOnly ? filterUnread(inCategory, counts) : inCategory;
+  }, [favs, counts, unreadOnly, category]);
   const [active, setActive] = useState<LibrarySection>("favorites");
   const swapRef = useRef<HTMLDivElement | null>(null);
 
@@ -174,14 +197,44 @@ export function MangaLibrary({ scrollRef }: { scrollRef: React.RefObject<HTMLEle
     <div className="flex flex-col gap-8">
       <div ref={swapRef} className="animate-media-swap flex flex-col gap-8">
         <section id="manga-favorites" className="flex flex-col gap-4 -mx-4 px-4 pb-4 -mb-4">
-          <h2 className="text-[22px] font-medium tracking-tight text-ink">{t("Favorites")}</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-[22px] font-medium tracking-tight text-ink">{t("Favorites")}</h2>
+            {favs.length > 0 && <UnreadOnlyToggle />}
+          </div>
+          {categories.length > 1 && (
+            <div
+              className="flex flex-wrap items-center gap-2"
+              role="group"
+              aria-label={t("Categories")}
+            >
+              {[{ key: "", name: t("All") }, ...categories].map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  aria-pressed={categoryKey === c.key}
+                  onClick={() => setCategoryKey(c.key)}
+                  className={`rounded-lg border px-3 py-1.5 text-[13px] transition-colors ${
+                    categoryKey === c.key
+                      ? "border-accent bg-accent text-canvas"
+                      : "border-edge-soft bg-elevated/40 text-ink-muted hover:bg-elevated/70 hover:text-ink"
+                  }`}
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          )}
           {favs.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-edge-soft bg-surface/40 px-6 py-10 text-center text-[14px] text-ink-muted">
               {t("Star any manga and it takes over this screen.")}
             </p>
+          ) : shownFavs.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-edge-soft bg-surface/40 px-6 py-10 text-center text-[14px] text-ink-muted">
+              {t("You're all caught up.")}
+            </p>
           ) : (
             <VirtualGrid
-              items={favs}
+              items={shownFavs}
               scrollRef={scrollRef}
               minColumnWidth={150}
               gapX={16}
@@ -189,7 +242,12 @@ export function MangaLibrary({ scrollRef }: { scrollRef: React.RefObject<HTMLEle
               estimateRowHeight={270}
               getKey={(m) => m.id}
               renderItem={(fav) => (
-                <FavCell m={fav} onOpen={openRailTitle} missing={missing.has(fav.id)} />
+                <FavCell
+                  m={fav}
+                  onOpen={openRailTitle}
+                  missing={missing.has(fav.id)}
+                  counts={counts.get(fav.id)}
+                />
               )}
             />
           )}

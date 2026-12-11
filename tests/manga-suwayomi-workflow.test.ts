@@ -77,7 +77,8 @@ test("Harbor favorites mirror the Suwayomi library state", () => {
   const favorites = source("../src/lib/manga-favorites.tsx");
   const rest = source("../src/lib/manga/sources/suwayomi/rest.ts");
   const graphql = source("../src/lib/manga/sources/suwayomi/graphql.ts");
-  assert.match(favorites, /syncLibrary\(input\.id, !removing, sourceId\)/);
+  assert.match(favorites, /syncLibrary\(\s*input\.id,\s*!removing,\s*sourceId,/);
+  assert.match(favorites, /syncStarsWithServers\(pid,/);
   assert.match(rest, /\/api\/v1\/manga\/\$\{mangaId\}\/library/);
   assert.match(
     graphql,

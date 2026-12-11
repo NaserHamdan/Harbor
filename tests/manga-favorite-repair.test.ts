@@ -70,10 +70,17 @@ async function fixture() {
         return true;
       },
     },
+    "./manga/library-sync": {
+      clearLibraryChangePending() {},
+      markLibraryChangePending() {},
+      onMangaLibrarySyncRequest: () => () => {},
+      syncStarsWithServers: async () => {},
+    },
     "./manga/library-events": { notifyMangaLibraryChanged() {} },
     "./manga/favorites-cleanup": favoritesCleanup,
     "./manga/sources": {
       activeMangaSourceId: () => "unrelated",
+      subscribeMangaSources: () => () => {},
       listMangaSources: () => [
         { id: "alpha", kind: "suwayomi", baseUrl: "https://fixture.invalid/alpha" },
       ],

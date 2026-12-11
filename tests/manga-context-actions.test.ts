@@ -124,6 +124,7 @@ async function fixture() {
   const sourceModule = {
     activeMangaSourceId: () => activeSource,
     listMangaSources: () => sources,
+    subscribeMangaSources: () => () => {},
     setActiveMangaSource: (value: string) => {
       activeSource = value;
     },
@@ -158,6 +159,12 @@ async function fixture() {
         remoteWrites.push(args);
         return true;
       },
+    },
+    "./manga/library-sync": {
+      clearLibraryChangePending() {},
+      markLibraryChangePending() {},
+      onMangaLibrarySyncRequest: () => () => {},
+      syncStarsWithServers: async () => {},
     },
     "./manga/library-events": { notifyMangaLibraryChanged: () => {} },
     "./manga/sources": sourceModule,

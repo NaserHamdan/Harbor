@@ -11,6 +11,8 @@ import {
 import { emitListToast } from "@/components/lists/list-toast";
 import { CollectionBadges } from "../collection-badge";
 import { useMangaContext } from "@/lib/use-manga-context";
+import { useChapterCountsFor } from "@/lib/manga/chapter-counts";
+import { ChapterCountBadges } from "../chapter-count-badges";
 
 export function MangaCard({
   manga,
@@ -28,6 +30,7 @@ export function MangaCard({
   const isFav = useIsMangaFavorite(manga.id, manga.sourceId);
   const open = () => (resolveOpen ? resolveOpen(manga) : onOpen(manga.id));
   const context = useMangaContext(manga, { open });
+  const chapterCounts = useChapterCountsFor(manga);
   return (
     <button
       ref={context.ref}
@@ -67,6 +70,7 @@ export function MangaCard({
             className={isFav ? "fill-amber-400 text-amber-400" : "text-ink"}
           />
         </span>
+        <ChapterCountBadges counts={chapterCounts} />
         {manga.lastChapter && (
           <span className="pointer-events-none absolute end-1.5 bottom-1.5 rounded-md bg-canvas/90 px-1.5 py-0.5 text-[10.5px] font-bold text-ink ring-1 ring-edge-soft/60 backdrop-blur-sm">
             {t("Ch {n}", { n: manga.lastChapter })}

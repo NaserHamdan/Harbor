@@ -2,18 +2,11 @@ import { openUrl } from "@/lib/window";
 import { getSecret, setSecret } from "@/lib/secret-store";
 import { activeProfileId } from "@/lib/active-profile-id";
 import { mediaServerRequest } from "./transport";
+import { orderPlexConnections, type PlexConnection } from "./plex-connections";
 
 const PLEX_ORIGIN = "https://plex.tv";
 const DEVICE_KEY = "harbor.plex-auth.device.v1";
 type PlexPin = { id: number; code: string; authToken?: string; expiresAt?: string };
-type PlexConnection = {
-  uri?: string;
-  local?: boolean;
-  relay?: boolean;
-  protocol?: string;
-  address?: string;
-  port?: number;
-};
 type PlexResource = {
   name?: string;
   provides?: string;
@@ -28,7 +21,9 @@ export type PlexServerCandidate = {
   name: string;
   owned: boolean;
   available: boolean;
+  /** The preferred address; `origins` lists every address to try, best first. */
   origin: string;
+  origins: string[];
   token: string;
 };
 
@@ -103,25 +98,17 @@ export async function signInWithPlex(
   return (resources.body ?? [])
     .filter((resource) => resource.provides?.split(",").includes("server") && resource.accessToken)
     .flatMap((resource) => {
-      const connections = [...(resource.connections ?? [])].sort(
-        (a, b) => Number(a.relay) - Number(b.relay) || Number(!a.local) - Number(!b.local),
-      );
-      const endpoint =
-        connections.find((entry) => entry.uri) ??
-        connections.find((entry) => entry.address && entry.port);
-      const origin =
-        endpoint?.uri ??
-        (endpoint?.address
-          ? `${endpoint.protocol ?? "http"}://${endpoint.address}:${endpoint.port}`
-          : "");
-      return origin
+      const owned = resource.owned !== false;
+      const origins = orderPlexConnections(resource.connections ?? [], owned);
+      return origins.length
         ? [
             {
-              id: resource.clientIdentifier ?? `${resource.name}:${origin}`,
+              id: resource.clientIdentifier ?? `${resource.name}:${origins[0]}`,
               name: resource.name ?? "Plex",
-              owned: resource.owned !== false,
+              owned,
               available: resource.presence !== false,
-              origin,
+              origin: origins[0],
+              origins,
               token: resource.accessToken!,
             },
           ]
