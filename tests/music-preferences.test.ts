@@ -97,6 +97,7 @@ function player(localStorage: unknown) {
       react: {},
       "./catalog": {},
       "./source-selection": { selectSourceCandidate },
+      "./bar-owner": { getPlayerBarOwner: () => "music" },
       "./source-version": {
         compatibleVocalVersion: () => true,
         shouldResolvePreferredSource: () => false,

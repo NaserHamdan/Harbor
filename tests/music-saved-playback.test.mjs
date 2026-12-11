@@ -104,6 +104,7 @@ function fixture({ preferred = null, candidates = [] } = {}) {
     },
     "@/lib/platform": { isWindowsDesktop: () => false },
     "./source-selection": { selectSourceCandidate },
+    "./bar-owner": { getPlayerBarOwner: () => "music" },
     "./source-version": load("source-version", {}),
     "./queue-source": load("queue-source", {}),
     "./next-track-warmup": { NextTrackWarmup },
