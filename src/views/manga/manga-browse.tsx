@@ -45,7 +45,7 @@ import {
   subscribeMangaLangFilter,
 } from "./manga-browse/langs";
 import { MangaCard } from "./manga-browse/manga-card";
-import { UnreadOnlyToggle } from "./chapter-count-badges";
+import { AutoDeleteReadToggle, UnreadOnlyToggle } from "./chapter-count-badges";
 import {
   filterUnread,
   useMangaChapterCounts,
@@ -500,6 +500,7 @@ export function MangaBrowse({
         {activeSource?.kind === "suwayomi" && <LanguageDropdown />}
         <div className="ms-auto flex flex-wrap items-center gap-2">
           <PrivateReadingToggle />
+          {listMangaSources().some((s) => s.kind === "suwayomi") && <AutoDeleteReadToggle />}
           <button
             type="button"
             aria-label={t("Downloads")}

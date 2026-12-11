@@ -4119,6 +4119,8 @@ const uiFallback: Record<string, string> = {
   "{n} chapters": "{n} chapters",
   "{n} ch": "{n} ch",
   "Unread only": "Unread only",
+  "All {n} chapters read": "All {n} chapters read",
+  "{unread} unread of {total} chapters": "{unread} unread of {total} chapters",
   "You're all caught up.": "You're all caught up.",
   "Plex servers": "Plex servers",
   "Choose a server": "Choose a server",
