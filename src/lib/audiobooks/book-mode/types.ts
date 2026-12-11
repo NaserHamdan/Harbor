@@ -1,21 +1,13 @@
-/**
- * What book mode needs from a book. The fields match `Audiobook` and `AudiobookChapter`
- * in `../types.ts`, so a source's book plays without mapping; extra fields are ignored.
- */
-export type BookModeChapter = {
-  id: string;
-  /** 0-based play order. */
-  index: number;
-  title: string;
-  streamUrl: string;
-  durationSec?: number;
-};
+import type { Audiobook, AudiobookChapter } from "../types";
 
-export type BookModeBook = {
-  id: string;
-  title: string;
-  authors: string[];
-  cover?: string;
+/** What book mode needs from a chapter; any source's `AudiobookChapter` fits. */
+export type BookModeChapter = Pick<
+  AudiobookChapter,
+  "id" | "index" | "title" | "streamUrl" | "durationSec"
+>;
+
+/** What book mode needs from a book; an `Audiobook` with its chapters loaded fits. */
+export type BookModeBook = Pick<Audiobook, "id" | "title" | "authors" | "cover"> & {
   chapters?: BookModeChapter[];
 };
 
