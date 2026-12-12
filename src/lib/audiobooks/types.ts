@@ -47,6 +47,8 @@ export type Audiobook = {
   /** Present only once the book's detail has been loaded. */
   chapters?: AudiobookChapter[];
   pageUrl?: string;
+  /** Where the recorded text is published (LibriVox `url_text_source`), often Project Gutenberg. */
+  textSource?: string;
   /** A LibriVox project still being recorded: listed, but with no files or cover yet. */
   recording?: boolean;
 };
