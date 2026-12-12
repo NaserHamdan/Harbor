@@ -108,4 +108,6 @@ export default {
   "audiobooks.openNowPlaying": "Ouvrir la lecture en cours",
   "audiobooks.closeNowPlaying": "Fermer la lecture en cours",
   "audiobooks.listening": "Écoute",
+  "audiobooks.absSyncHint":
+    "Les signets et le temps d’écoute se synchronisent aussi avec le serveur. Les séries et l’objectif quotidien restent dans Harbor, car Audiobookshelf n’a rien de tel.",
 };

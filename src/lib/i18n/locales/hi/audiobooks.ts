@@ -105,4 +105,6 @@ export default {
   "audiobooks.openNowPlaying": "अभी चल रहा खोलें",
   "audiobooks.closeNowPlaying": "अभी चल रहा बंद करें",
   "audiobooks.listening": "सुनना",
+  "audiobooks.absSyncHint":
+    "बुकमार्क और सुनने का समय भी सर्वर के साथ सिंक होते हैं। लगातार दिन और रोज़ का लक्ष्य Harbor में ही रहते हैं, क्योंकि Audiobookshelf में ऐसा कुछ नहीं है।",
 };

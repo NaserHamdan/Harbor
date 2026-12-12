@@ -108,4 +108,6 @@ export default {
   "audiobooks.openNowPlaying": "再生中の画面を開く",
   "audiobooks.closeNowPlaying": "再生中の画面を閉じる",
   "audiobooks.listening": "聴き方",
+  "audiobooks.absSyncHint":
+    "ブックマークと再生時間もサーバーと同期します。連続記録と1日の目標は Audiobookshelf に相当する機能がないため、Harbor 内だけに残ります。",
 };

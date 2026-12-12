@@ -106,4 +106,6 @@ export default {
   "audiobooks.openNowPlaying": "Открыть экран воспроизведения",
   "audiobooks.closeNowPlaying": "Закрыть экран воспроизведения",
   "audiobooks.listening": "Прослушивание",
+  "audiobooks.absSyncHint":
+    "Закладки и время прослушивания тоже синхронизируются с сервером. Серии дней и дневная цель остаются в Harbor: в Audiobookshelf такого нет.",
 };

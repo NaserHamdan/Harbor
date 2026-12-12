@@ -364,3 +364,223 @@ test("server book ids round-trip and other ids are not server ids", () => {
   assert.equal(servers.parseServerBookId("librivox:123"), null);
   assert.equal(servers.parseServerBookId("local:abc"), null);
 });
+
+const bookmarksModule = await import("@/lib/audiobooks/bookmarks");
+const serverBookmarks = await import("@/lib/audiobooks/server-bookmarks");
+const listening = await import("@/lib/audiobooks/server-listening");
+const stats = await import("@/lib/audiobooks/stats");
+
+function localBookmark(
+  chapterIndex: number,
+  offset: number,
+  note = "",
+): import("@/lib/audiobooks/bookmarks").Bookmark {
+  return {
+    id: `bm-${chapterIndex}-${offset}`,
+    bookId: "audiobookshelf:s1:li_1",
+    chapterId: chapterIndex === 0 ? "111" : "222",
+    chapterIndex,
+    offset,
+    note,
+    createdAt: 1,
+    updatedAt: 1,
+  };
+}
+
+test("the bookmark merge adds, renames and deletes on the side that did not change", () => {
+  const book = abs.audiobookshelfBook(server, expandedItem, "tok")!;
+  const remote = (time: number, title: string) => ({ itemId: ITEM, time, title, createdAt: 5 });
+  const plan = serverBookmarks.planBookmarkSync(
+    book,
+    [
+      localBookmark(0, 10, "new here"), // 10 s: added locally
+      localBookmark(1, 50, "kept"), // 250 s: on both, unchanged
+      localBookmark(1, 100, "renamed here"), // 300 s: renamed locally
+      localBookmark(0, 30), // 30 s: deleted at the server since the last sync
+    ],
+    [
+      remote(250, "kept"),
+      remote(300, "old"),
+      remote(400, "from the web"), // added at the server
+      remote(120, "gone here"), // deleted locally since the last sync
+    ],
+    [
+      { time: 250, title: "kept" },
+      { time: 300, title: "old" },
+      { time: 30, title: "0:30" },
+      { time: 120, title: "gone here" },
+    ],
+    7,
+  );
+  assert.deepEqual(plan.add, [{ time: 10, title: "new here" }]);
+  assert.deepEqual(plan.update, [{ time: 300, title: "renamed here" }]);
+  assert.deepEqual(plan.remove, [120]);
+  assert.equal(plan.localChanged, true);
+  const byTime = plan.local.map((b) => [b.chapterIndex, b.offset, b.note]);
+  assert.deepEqual(
+    byTime.sort(),
+    [
+      [0, 10, "new here"],
+      [1, 100, "renamed here"],
+      [1, 200, "from the web"],
+      [1, 50, "kept"],
+    ].sort(),
+  );
+  assert.deepEqual(
+    plan.base.map((b) => b.time).sort((a, b) => a - b),
+    [10, 250, 300, 400],
+  );
+});
+
+test("a bookmark without a note goes to the server titled by its time, and comes back blank", () => {
+  const book = abs.audiobookshelfBook(server, expandedItem, "tok")!;
+  const out = serverBookmarks.planBookmarkSync(book, [localBookmark(1, 3700 - 200)], [], []);
+  assert.deepEqual(out.add, [{ time: 3700, title: "1:01:40" }]);
+  const back = serverBookmarks.planBookmarkSync(
+    book,
+    [],
+    [{ itemId: ITEM, time: 3700, title: "1:01:40", createdAt: 1 }],
+    [],
+  );
+  assert.equal(back.local[0].note, "");
+});
+
+test("opening a server book syncs its bookmarks and keeps the result as the new base", async () => {
+  reset();
+  const calls: { method?: string; url: string; body?: unknown }[] = [];
+  route = (request) => {
+    calls.push({
+      method: request.method,
+      url: request.url,
+      body: request.body && JSON.parse(request.body),
+    });
+    if (request.url.endsWith("?expanded=1")) return { status: 200, body: expandedItem };
+    if (request.url.endsWith("/api/me"))
+      return {
+        status: 200,
+        body: { bookmarks: [{ libraryItemId: ITEM, time: 400, title: "web", createdAt: 3 }] },
+      };
+    if (request.url.includes("/bookmark")) return { status: 200, body: {} };
+    return { status: 404 };
+  };
+  const id = "audiobookshelf:s1:li_1";
+  bookmarksModule.addBookmark({
+    bookId: id,
+    chapterId: "111",
+    chapterIndex: 0,
+    offset: 10,
+    note: "mine",
+  });
+  await library.loadAudiobook(id);
+  const posted = calls.filter(
+    (c) => c.method === "POST" && c.url.endsWith(`/api/me/item/${ITEM}/bookmark`),
+  );
+  assert.deepEqual(
+    posted.map((c) => c.body),
+    [{ time: 10, title: "mine" }],
+  );
+  const local = bookmarksModule.readBookmarks(id);
+  assert.deepEqual(
+    local.map((b) => [b.chapterIndex, b.offset, b.note]),
+    [
+      [0, 10, "mine"],
+      [1, 200, "web"],
+    ],
+  );
+  // A second open with the server unchanged (it now has both) changes nothing.
+  calls.length = 0;
+  route = (request) => {
+    calls.push({ method: request.method, url: request.url });
+    if (request.url.endsWith("?expanded=1")) return { status: 200, body: expandedItem };
+    if (request.url.endsWith("/api/me"))
+      return {
+        status: 200,
+        body: {
+          bookmarks: [
+            { libraryItemId: ITEM, time: 400, title: "web" },
+            { libraryItemId: ITEM, time: 10, title: "mine" },
+          ],
+        },
+      };
+    return { status: 404 };
+  };
+  await library.loadAudiobook(id);
+  assert.equal(calls.filter((c) => c.url.includes("/bookmark")).length, 0);
+  assert.equal(bookmarksModule.readBookmarks(id).length, 2);
+});
+
+test("listening on a server book is sent as one growing session per day", async () => {
+  reset();
+  const pushed: Record<string, unknown>[] = [];
+  route = (request) => {
+    if (request.url.endsWith("?expanded=1")) return { status: 200, body: expandedItem };
+    if (request.url.endsWith("/api/session/local")) {
+      pushed.push(JSON.parse(request.body!));
+      return { status: 200 };
+    }
+    return { status: 404 };
+  };
+  const id = "audiobookshelf:s1:li_1";
+  await library.loadAudiobook(id);
+  const day = new Date(2026, 11, 12, 10).getTime();
+  progress.writeBookProgress({
+    bookId: id,
+    chapterId: "222",
+    chapterIndex: 1,
+    offset: 40,
+    percent: 0.4,
+    speed: 1,
+    finished: false,
+    updatedAt: day,
+  });
+  stats.noteListening(activeProfileId(), id, 0, 1, day);
+  stats.noteListening(activeProfileId(), id, 20, 1, day + 20_000);
+  stats.flushListening();
+  stats.noteListening(activeProfileId(), id, 30, 1, day + 30_000);
+  stats.flushListening();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(pushed.length, 2);
+  assert.equal(pushed[0].id, pushed[1].id);
+  assert.equal(pushed[1].timeListening, 30);
+  assert.equal(pushed[1].currentTime, 240);
+  assert.equal(pushed[1].date, "2026-12-12");
+  assert.equal(pushed[1].dayOfWeek, "Saturday");
+  assert.equal(pushed[1].updatedAt, day, "dated by the saved position, never later");
+  assert.equal((pushed[1].deviceInfo as { deviceId: string }).deviceId, listening.serverDeviceId());
+});
+
+test("sessions from other devices are added to the stats once, and this device's are skipped", async () => {
+  reset();
+  const mine = listening.serverDeviceId();
+  let sessions = [
+    {
+      id: "a",
+      libraryItemId: ITEM,
+      timeListening: 600,
+      date: "2026-12-10",
+      updatedAt: 3,
+      deviceInfo: { deviceId: "phone" },
+    },
+    {
+      id: "b",
+      libraryItemId: ITEM,
+      timeListening: 900,
+      date: "2026-12-10",
+      updatedAt: 2,
+      deviceInfo: { deviceId: mine },
+    },
+  ];
+  route = (request) => {
+    if (request.url.includes("/api/me/listening-sessions"))
+      return { status: 200, body: { sessions: request.url.includes("page=0") ? sessions : [] } };
+    return { status: 404 };
+  };
+  assert.equal(await listening.importServerListening(server, activeProfileId()), 600);
+  assert.equal(stats.readListeningStats().days["2026-12-10"], 600);
+  assert.equal(stats.readListeningStats().books["audiobookshelf:s1:li_1"].seconds, 600);
+  // The phone's session grew by 60 s: only the growth is added.
+  sessions = [{ ...sessions[0], timeListening: 660, updatedAt: 4 }];
+  assert.equal(await listening.importServerListening(server, activeProfileId()), 60);
+  assert.equal(stats.readListeningStats().days["2026-12-10"], 660);
+  assert.equal(await listening.importServerListening(server, activeProfileId()), 0);
+});

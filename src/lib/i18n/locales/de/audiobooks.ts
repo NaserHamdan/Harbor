@@ -110,4 +110,6 @@ export default {
   "audiobooks.openNowPlaying": "Aktuelle Wiedergabe öffnen",
   "audiobooks.closeNowPlaying": "Aktuelle Wiedergabe schließen",
   "audiobooks.listening": "Hören",
+  "audiobooks.absSyncHint":
+    "Lesezeichen und Hörzeit werden ebenfalls mit dem Server abgeglichen. Serien und das Tagesziel bleiben in Harbor, weil Audiobookshelf nichts Vergleichbares hat.",
 };

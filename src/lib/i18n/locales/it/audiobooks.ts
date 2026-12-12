@@ -108,4 +108,6 @@ export default {
   "audiobooks.openNowPlaying": "Apri in riproduzione",
   "audiobooks.closeNowPlaying": "Chiudi in riproduzione",
   "audiobooks.listening": "Ascolto",
+  "audiobooks.absSyncHint":
+    "Anche i segnalibri e il tempo di ascolto si sincronizzano con il server. Le serie di giorni e l’obiettivo giornaliero restano in Harbor, perché Audiobookshelf non ha nulla di simile.",
 };

@@ -109,4 +109,6 @@ export default {
   "audiobooks.openNowPlaying": "Otwórz teraz odtwarzane",
   "audiobooks.closeNowPlaying": "Zamknij teraz odtwarzane",
   "audiobooks.listening": "Słuchanie",
+  "audiobooks.absSyncHint":
+    "Zakładki i czas słuchania też synchronizują się z serwerem. Serie dni i dzienny cel zostają w Harbor, bo Audiobookshelf nie ma niczego podobnego.",
 };

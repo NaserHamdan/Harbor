@@ -109,4 +109,6 @@ export default {
   "audiobooks.openNowPlaying": "Open now playing",
   "audiobooks.closeNowPlaying": "Close now playing",
   "audiobooks.listening": "Listening",
+  "audiobooks.absSyncHint":
+    "Bookmarks and listening time sync with the server too. Streaks and the daily goal stay in Harbor, since Audiobookshelf has nothing like them.",
 };

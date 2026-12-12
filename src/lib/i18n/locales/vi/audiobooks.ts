@@ -107,4 +107,6 @@ export default {
   "audiobooks.openNowPlaying": "Mở màn hình đang phát",
   "audiobooks.closeNowPlaying": "Đóng màn hình đang phát",
   "audiobooks.listening": "Nghe",
+  "audiobooks.absSyncHint":
+    "Dấu trang và thời gian nghe cũng được đồng bộ với máy chủ. Chuỗi ngày và mục tiêu hằng ngày chỉ ở Harbor, vì Audiobookshelf không có tính năng tương tự.",
 };
