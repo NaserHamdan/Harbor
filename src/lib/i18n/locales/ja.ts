@@ -131,6 +131,7 @@ import liveWeb from "./ja/live-web";
 import nytTv from "./ja/nyt-tv";
 
 import gameAchievements from "./ja/game-achievements";
+import audiobooks from "./ja/audiobooks";
 
 const ja: Record<string, string> = {
   "collections.feed.more": "コレクションをさらに読み込む",
@@ -488,6 +489,7 @@ const ja: Record<string, string> = {
     "Refract はウォッチリストの変更を確認できませんでした。再試行してください。",
   "Refract HTTP {status}": "Refract HTTP {status}",
   ...readerTools,
+  ...audiobooks,
 };
 
 export default ja;

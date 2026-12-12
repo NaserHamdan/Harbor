@@ -133,6 +133,7 @@ import liveWeb from "./de/live-web";
 import nytTv from "./de/nyt-tv";
 
 import gameAchievements from "./de/game-achievements";
+import audiobooks from "./de/audiobooks";
 
 const de: Record<string, string> = {
   "collections.feed.more": "Weitere Sammlungen laden",
@@ -494,6 +495,7 @@ const de: Record<string, string> = {
     "Refract konnte die Änderung der Merkliste nicht bestätigen. Versuche es erneut.",
   "Refract HTTP {status}": "Refract HTTP {status}",
   ...readerTools,
+  ...audiobooks,
 };
 
 export default de;

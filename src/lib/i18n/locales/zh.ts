@@ -114,6 +114,7 @@ import liveWeb from "./zh/live-web";
 import nytTv from "./zh/nyt-tv";
 
 import gameAchievements from "./zh/game-achievements";
+import audiobooks from "./zh/audiobooks";
 
 const zh: Record<string, string> = {
   "collections.feed.more": "加载更多合集",
@@ -436,6 +437,7 @@ const zh: Record<string, string> = {
     "Refract 无法确认观看列表的更改，请重试。",
   "Refract HTTP {status}": "Refract HTTP {status}",
   ...readerTools,
+  ...audiobooks,
 };
 
 export default zh;

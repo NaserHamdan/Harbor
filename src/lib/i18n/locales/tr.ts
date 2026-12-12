@@ -112,6 +112,7 @@ import liveWeb from "./tr/live-web";
 import nytTv from "./tr/nyt-tv";
 
 import gameAchievements from "./tr/game-achievements";
+import audiobooks from "./tr/audiobooks";
 
 const tr: Record<string, string> = {
   "collections.feed.more": "Daha fazla koleksiyon yükle",
@@ -448,6 +449,7 @@ const tr: Record<string, string> = {
     "Refract izleme listesi değişikliğini doğrulayamadı. Tekrar dene.",
   "Refract HTTP {status}": "Refract HTTP {status}",
   ...readerTools,
+  ...audiobooks,
 };
 
 export default tr;

@@ -365,6 +365,12 @@ const SportsView = lazy(() => importSports().then((m) => ({ default: m.SportsVie
 const DownloadsView = lazy(() => importDownloads().then((m) => ({ default: m.DownloadsView })));
 const MangaView = lazy(() => import("@/views/manga").then((m) => ({ default: m.MangaView })));
 const EBookView = lazy(() => import("@/views/ebook").then((m) => ({ default: m.EBookView })));
+const AudiobooksView = lazy(() =>
+  import("@/views/audiobooks").then((m) => ({ default: m.AudiobooksView })),
+);
+const BookDock = lazy(() =>
+  import("@/components/audiobooks/book-dock").then((m) => ({ default: m.BookDock })),
+);
 const OnboardingModal = lazy(() =>
   importOnboarding().then((m) => ({ default: m.OnboardingModal })),
 );
@@ -1685,6 +1691,7 @@ function Shell({ onReady }: { onReady?: () => void }) {
   const downloadsTop = topKind === "downloads";
   const mangaTop = topKind === "manga" && installFeatures.manga;
   const ebookTop = topKind === "ebook" && installFeatures.ebook;
+  const audiobooksTop = topKind === "audiobooks";
   const peopleTop = topKind === "people";
 
   const [immersive, setImmersive] = useState(false);
@@ -1821,6 +1828,7 @@ function Shell({ onReady }: { onReady?: () => void }) {
   const downloadsAlive = useIdleEvict(downloadsTop);
   const mangaAlive = useIdleEvict(mangaTop);
   const ebookAlive = useIdleEvict(ebookTop);
+  const audiobooksAlive = useIdleEvict(audiobooksTop);
   const peopleAlive = useIdleEvict(peopleTop);
 
   const quickLibraryVisible =
@@ -1950,6 +1958,9 @@ function Shell({ onReady }: { onReady?: () => void }) {
               <MusicSurprisePrompt />
             </Suspense>
           )}
+          <Suspense fallback={null}>
+            <BookDock />
+          </Suspense>
           <DmLauncher playing={playerActive} />
           <UserDiscoveryHost />
           <ShareToDmHost />
@@ -2171,6 +2182,13 @@ function Shell({ onReady }: { onReady?: () => void }) {
               <div {...layerProps(ebookTop)}>
                 <Suspense fallback={null}>
                   <EBookView />
+                </Suspense>
+              </div>
+            )}
+            {audiobooksAlive && (
+              <div {...layerProps(audiobooksTop)}>
+                <Suspense fallback={null}>
+                  <AudiobooksView />
                 </Suspense>
               </div>
             )}

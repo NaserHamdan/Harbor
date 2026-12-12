@@ -20,7 +20,6 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type PointerEvent,
-  type RefObject,
 } from "react";
 import { MusicGlyph } from "@/components/icons/music-glyph";
 import { MusicQueue, cycleMusicRepeat, toggleMusicShuffle, useMusicTransport } from "./music-queue";
@@ -68,6 +67,8 @@ import type { MusicAlbumRef, MusicArtistRef, MusicTrack } from "@/lib/music/type
 import { musicSourceName } from "@/lib/music/recovery";
 import { musicVolumeCeiling, useMusicAudioSettings } from "@/lib/music/audio-settings";
 import { getMusicSpeakerState, subscribeMusicSpeakerState } from "@/lib/music/casting";
+import { useDockInset } from "./use-dock-inset";
+import { usePlayerBarOwner } from "@/lib/music/use-bar-owner";
 import "./music-dock.css";
 
 const DOCK_HEIGHT = 76;
@@ -100,61 +101,6 @@ function approachThumb(event: PointerEvent<HTMLElement>, fraction: number) {
   element.style.setProperty("--dock-thumb-approach", proximity.toFixed(3));
 }
 
-function useDockInset(
-  ref: RefObject<HTMLElement | null>,
-  visible: boolean,
-  collapsed: boolean,
-  gamesActive: boolean,
-): number {
-  const [inset, setInset] = useState(0);
-  useEffect(() => {
-    const dock = ref.current;
-    const root = dock?.parentElement;
-    if (!dock || !root || !visible) return;
-    let sizeObserver: ResizeObserver | null = null;
-    let observed: HTMLElement | null | undefined;
-    const attach = () => {
-      let rail: HTMLElement | null = null;
-      for (const child of Array.from(root.children)) {
-        if (child === dock) break;
-        if (child instanceof HTMLElement && child.tagName === "ASIDE") rail = child;
-      }
-      // Games swaps navigation in one reserved column. Themes without a main
-      // sidebar keep their normal full-width player, including on leaving Games.
-      const gamesRail =
-        gamesActive && rail
-          ? root.querySelector<HTMLElement>(".games-workspace .games-library-sidebar")
-          : null;
-      const measured = gamesRail ?? rail;
-      if (observed === measured) return;
-      observed = measured;
-      sizeObserver?.disconnect();
-      sizeObserver = null;
-      if (!measured) {
-        setInset(0);
-        return;
-      }
-      // A rail the theme takes out of flow reserves no width, so the dock stays full bleed.
-      const apply = () => {
-        const position = getComputedStyle(measured).position;
-        const outOfFlow = position === "fixed" || position === "absolute";
-        setInset(gamesActive && rail ? measured.offsetWidth : outOfFlow ? 0 : measured.offsetWidth);
-      };
-      apply();
-      sizeObserver = new ResizeObserver(apply);
-      sizeObserver.observe(measured);
-    };
-    attach();
-    const treeObserver = new MutationObserver(attach);
-    treeObserver.observe(root, { childList: true, subtree: gamesActive });
-    return () => {
-      treeObserver.disconnect();
-      sizeObserver?.disconnect();
-    };
-  }, [ref, visible, collapsed, gamesActive]);
-  return inset;
-}
-
 export function MusicDock() {
   const t = useT();
   const player = useMusicPlayer();
@@ -164,6 +110,7 @@ export function MusicDock() {
     getMusicSpeakerState,
   );
   const transport = useMusicTransport();
+  const barOwner = usePlayerBarOwner();
   useMusicAudioSettings();
   const { topKind, setView, chromeHidden } = useView();
   const dockRef = useRef<HTMLElement | null>(null);
@@ -370,7 +317,9 @@ export function MusicDock() {
     setDragging(false);
     setScrub(null);
   }, [current?.id]);
-  const visible = Boolean(current) && topKind !== "player" && topKind !== "picker";
+  // An audiobook owns the bar while it plays; the song stays loaded for when music returns.
+  const visible =
+    Boolean(current) && barOwner === "music" && topKind !== "player" && topKind !== "picker";
   const measuredInset = useDockInset(dockRef, visible, collapsed, topKind === "games");
   // Readers hide the navigation without removing its layout column. Their
   // fixed full-window surface must not inherit that invisible sidebar width.

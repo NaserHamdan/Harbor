@@ -3,7 +3,7 @@ import { useSportsEnabled } from "@/lib/sports/enabled";
 import { usePluginCataloguesAvailable } from "@/lib/streams/plugins/available";
 import { useInstallFeatures } from "@/lib/features/install";
 import { SportsNavIcon } from "@/components/icons/sports-nav-icon";
-import { Popcorn, Puzzle } from "lucide-react";
+import { Headphones, Popcorn, Puzzle } from "lucide-react";
 import { NavGlyph } from "@/components/icons/nav-glyph";
 import { NavLottie } from "@/components/icons/nav-lottie";
 import lotHome from "@/assets/lottie/nav/home.json";
@@ -68,6 +68,7 @@ export type NavItemId =
   | "anime"
   | "manga"
   | "ebook"
+  | "audiobooks"
   | "live"
   | "sports"
   | "vod"
@@ -187,6 +188,14 @@ const NAV_ITEMS_ALL: NavItem[] = [
     ),
     view: "ebook",
     parentalKey: "anime",
+  },
+  {
+    id: "audiobooks",
+    label: "nav.audiobooks",
+    render: (active) => (
+      <Headphones size={26} strokeWidth={2.2} className={active ? "" : "opacity-70"} />
+    ),
+    view: "audiobooks",
   },
   {
     id: "music",

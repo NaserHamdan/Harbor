@@ -62,6 +62,7 @@ export type View =
   | "wrapped"
   | "manga"
   | "ebook"
+  | "audiobooks"
   | "people";
 
 export type PlayEpisode = {
@@ -226,6 +227,7 @@ export type Frame =
   | { kind: "downloads" }
   | { kind: "manga"; mangaId?: string }
   | { kind: "ebook"; ebookId?: string }
+  | { kind: "audiobooks"; bookId?: string }
   | { kind: "people"; source?: RankSource; dept?: PeopleDept; focusSource?: boolean; nonce: number }
   | { kind: "service"; service: StreamingService }
   | {
@@ -366,6 +368,8 @@ type ViewValue = {
   openManga: (mangaId?: string) => void;
   ebookId: string | null;
   openEBook: (ebookId?: string) => void;
+  audiobookId: string | null;
+  openAudiobook: (bookId?: string) => void;
   peopleInit: {
     source?: RankSource;
     dept?: PeopleDept;
@@ -518,6 +522,8 @@ function frameKey(f: Frame): string {
       return f.mangaId ? `manga:${f.mangaId}` : "manga";
     case "ebook":
       return f.ebookId ? `ebook:${f.ebookId}` : "ebook";
+    case "audiobooks":
+      return f.bookId ? `audiobooks:${f.bookId}` : "audiobooks";
     case "people":
       return "people";
     case "service":
@@ -684,6 +690,7 @@ export function ViewProvider({ children }: { children: ReactNode }) {
       if (f.kind === "downloads") return "downloads";
       if (f.kind === "manga") return "manga";
       if (f.kind === "ebook") return "ebook";
+      if (f.kind === "audiobooks") return "audiobooks";
       if (f.kind === "people") return "people";
       if (f.kind === "home") return "home";
     }
@@ -719,6 +726,8 @@ export function ViewProvider({ children }: { children: ReactNode }) {
   const mangaId = mangaFrame ? (mangaFrame.mangaId ?? null) : null;
   const ebookFrame = lastOfKind(stack, "ebook");
   const ebookId = ebookFrame ? (ebookFrame.ebookId ?? null) : null;
+  const audiobooksFrame = lastOfKind(stack, "audiobooks");
+  const audiobookId = audiobooksFrame ? (audiobooksFrame.bookId ?? null) : null;
   const peopleFrame = lastOfKind(stack, "people");
   const peopleInit = useMemo(
     () =>
@@ -1012,6 +1021,11 @@ export function ViewProvider({ children }: { children: ReactNode }) {
           rowScrollMem.current.clear();
           return [{ kind: "ebook" }];
         }
+        if (v === "audiobooks") {
+          scrollMem.current.clear();
+          rowScrollMem.current.clear();
+          return [{ kind: "audiobooks" }];
+        }
         if (v === "people") {
           scrollMem.current.clear();
           rowScrollMem.current.clear();
@@ -1298,6 +1312,17 @@ export function ViewProvider({ children }: { children: ReactNode }) {
           return [...cur.slice(0, -1), { kind: "ebook", ebookId }];
         }
         return pushFrame(cur, { kind: "ebook", ebookId });
+      });
+    },
+    [setNavStack],
+  );
+
+  const openAudiobook = useCallback(
+    (bookId?: string) => {
+      setNavStack((cur) => {
+        const top = cur[cur.length - 1];
+        if (top.kind === "audiobooks" && top.bookId === bookId) return cur;
+        return pushFrame(cur, { kind: "audiobooks", bookId });
       });
     },
     [setNavStack],
@@ -1624,6 +1649,8 @@ export function ViewProvider({ children }: { children: ReactNode }) {
       openManga,
       ebookId,
       openEBook,
+      audiobookId,
+      openAudiobook,
       peopleInit,
       openPeople,
       addonCollectionMeta,
@@ -1710,6 +1737,8 @@ export function ViewProvider({ children }: { children: ReactNode }) {
       openManga,
       ebookId,
       openEBook,
+      audiobookId,
+      openAudiobook,
       peopleInit,
       openPeople,
       addonCollectionMeta,

@@ -138,6 +138,7 @@ import liveWeb from "./ru/live-web";
 import nytTv from "./ru/nyt-tv";
 
 import gameAchievements from "./ru/game-achievements";
+import audiobooks from "./ru/audiobooks";
 
 const ru: Record<string, string> = {
   "collections.feed.more": "Загрузить ещё коллекции",
@@ -500,6 +501,7 @@ const ru: Record<string, string> = {
     "Refract не удалось подтвердить изменение списка просмотра. Повторите попытку.",
   "Refract HTTP {status}": "Refract HTTP {status}",
   ...readerTools,
+  ...audiobooks,
 };
 
 export default ru;

@@ -113,6 +113,7 @@ import liveWeb from "./id/live-web";
 import nytTv from "./id/nyt-tv";
 
 import gameAchievements from "./id/game-achievements";
+import audiobooks from "./id/audiobooks";
 
 const id: Record<string, string> = {
   "collections.feed.more": "Muat koleksi lainnya",
@@ -450,6 +451,7 @@ const id: Record<string, string> = {
     "Refract tidak dapat mengonfirmasi perubahan daftar tontonan. Coba lagi.",
   "Refract HTTP {status}": "Refract HTTP {status}",
   ...readerTools,
+  ...audiobooks,
 };
 
 export default id;
