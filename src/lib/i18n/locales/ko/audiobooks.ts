@@ -54,4 +54,9 @@ export default {
   "audiobooks.truncated": "오디오 파일이 20,000개를 넘는 폴더가 있어 일부만 읽었습니다.",
   "audiobooks.scanError": "폴더를 읽을 수 없습니다: {error}",
   "audiobooks.noFolderBooks": "폴더에서 오디오북을 찾지 못했습니다.",
+  "audiobooks.showRecording": "녹음 중인 책 표시",
+  "audiobooks.recording": "녹음 중",
+  "audiobooks.smartRewind": "일시정지 후 스마트 되감기",
+  "audiobooks.voiceBoost": "음성 강화",
+  "audiobooks.skipSilence": "무음 건너뛰기",
 };

@@ -4,6 +4,7 @@ import test from "node:test";
 import ts from "typescript";
 import * as chapters from "@/lib/audiobooks/book-mode/chapters";
 import * as sleepTimer from "@/lib/audiobooks/book-mode/sleep-timer";
+import * as preferences from "@/lib/audiobooks/preferences";
 import * as progress from "@/lib/audiobooks/progress";
 
 const { chapterList, chapterTrack, markerAt, nextChapterTarget, previousChapterTarget } = chapters;
@@ -64,6 +65,27 @@ test("the sleep timer counts real time and fades over its last ten seconds", () 
   assert.equal(sleepRemainingSeconds(timer, 1000, chapter), 900);
   assert.equal(sleepRemainingSeconds({ kind: "chapter" }, 0, chapter), 15, "media time over speed");
   assert.equal(sleepRemainingSeconds({ kind: "chapter" }, 0, { ...chapter, duration: 0 }), null);
+  const markers = [
+    { title: "Opening", startSeconds: 0 },
+    { title: "Middle", startSeconds: 60 },
+    { title: "Finale", startSeconds: 120 },
+  ];
+  const marked = { position: 93, duration: 180, speed: 1, markers };
+  assert.equal(
+    sleepRemainingSeconds({ kind: "chapter" }, 0, marked),
+    27,
+    "ends at the next marker",
+  );
+  assert.equal(
+    sleepRemainingSeconds({ kind: "chapter" }, 0, { ...marked, position: 150 }),
+    30,
+    "the last marker ends with the file",
+  );
+  assert.equal(
+    sleepRemainingSeconds({ kind: "chapter" }, 0, { ...marked, markers: markers.slice(0, 1) }),
+    87,
+    "one marker is one chapter",
+  );
   assert.equal(sleepFadeLevel(null), 1);
   assert.equal(sleepFadeLevel(30), 1);
   assert.equal(sleepFadeLevel(5), 0.5);
@@ -86,9 +108,13 @@ function evaluate(file: string, mocks: Record<string, unknown>) {
 
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-function bookPlayer(saved: progress.BookProgress | null = null) {
+function bookPlayer(
+  saved: progress.BookProgress | null = null,
+  switches: Record<string, boolean> = {},
+) {
   const calls: Array<{ command: string; args?: any }> = [];
-  const saves: Array<{ entry: progress.BookProgress; settled: boolean }> = [];
+  const saves: Array<{ entry: progress.BookProgress; settled: boolean; profileId?: string }> = [];
+  const profile = { id: "p1" };
   let musicReleases = 0;
   let engineHandler: ((event: { payload: any }) => void) | null = null;
   const musicListeners = new Set<() => void>();
@@ -110,6 +136,11 @@ function bookPlayer(saved: progress.BookProgress | null = null) {
       },
     },
     react: { useSyncExternalStore: () => null },
+    "@/lib/active-profile-id": { activeProfileId: () => profile.id },
+    "../preferences": {
+      audiobookSwitch: (name: string) => switches[name] === true,
+      smartRewindSeconds: preferences.smartRewindSeconds,
+    },
     "@/lib/media-session": { updateMediaControls: () => {} },
     "@/lib/music/bar-owner": bar,
     "@/lib/music/player": {
@@ -126,8 +157,12 @@ function bookPlayer(saved: progress.BookProgress | null = null) {
     },
     "../progress": { ...progress, readBookProgress: () => saved },
     "../progress-sync": {
-      saveBookProgress: (entry: progress.BookProgress, settled: boolean) =>
-        saves.push({ entry, settled }),
+      saveBookProgress: (
+        entry: progress.BookProgress,
+        settled: boolean,
+        _now: number,
+        profileId?: string,
+      ) => saves.push({ entry, settled, profileId }),
     },
     "./chapters": chapters,
     "./sleep-timer": sleepTimer,
@@ -144,7 +179,16 @@ function bookPlayer(saved: progress.BookProgress | null = null) {
     music.phase = "resolving";
     for (const listener of musicListeners) listener();
   };
-  return { player, bar, calls, saves, emit, startMusic, releases: () => musicReleases };
+  return {
+    player,
+    bar,
+    calls,
+    saves,
+    emit,
+    startMusic,
+    profile,
+    releases: () => musicReleases,
+  };
 }
 
 test("a book resumes its saved chapter and speed, pauses music and takes the bar", async () => {
@@ -218,6 +262,52 @@ test("closing the book stops the engine and returns the bar to music", async () 
   assert.equal(bar.getPlayerBarOwner(), "music");
   assert.equal(player.getBookModeState().book, null);
   assert.deepEqual(calls.at(-1), { command: "music_engine_stop", args: { unpause: false } });
+});
+
+test("skip back crosses into the previous chapter file, and progress saves to the book's profile", async () => {
+  const saved = { ...progressEntry(), chapterId: "s2", chapterIndex: 1, offset: 0 };
+  const { player, calls, saves, emit, profile } = bookPlayer(saved);
+  await player.playBook(book);
+  emit({ event: "file-loaded" });
+  emit({ event: "property-change", name: "time-pos", data: 4 });
+  player.skipBook(-15);
+  await tick();
+  const play = calls.filter((call) => call.command === "music_book_play").at(-1);
+  assert.equal(play?.args.track.id, "audiobook:librivox:42:s1");
+  assert.equal(player.getBookModeState().chapterIndex, 0);
+  assert.equal(player.getBookModeState().position, 589, "chapter one is 600 s long");
+  assert.equal(saves.at(-1)?.profileId, "p1");
+
+  profile.id = "p2";
+  saves.length = 0;
+  player.seekBook(30);
+  emit({ event: "property-change", name: "pause", data: true }, "s1");
+  assert.equal(saves.at(-1)?.profileId, "p1", "a profile switch never moves the book's progress");
+});
+
+test("play passes the speech filters, and smart rewind replays after a long pause", async () => {
+  const { player, calls, emit } = bookPlayer(null, { voiceBoost: true, smartRewind: true });
+  await player.playBook(book);
+  assert.deepEqual(calls.find((call) => call.command === "music_book_play")?.args.filters, {
+    voiceBoost: true,
+    skipSilence: false,
+  });
+  emit({ event: "file-loaded" }, "s1");
+  emit({ event: "property-change", name: "time-pos", data: 100 }, "s1");
+  const realNow = Date.now;
+  try {
+    const pausedAt = realNow();
+    Date.now = () => pausedAt;
+    emit({ event: "property-change", name: "pause", data: true }, "s1");
+    Date.now = () => pausedAt + 10 * 60_000;
+    player.toggleBook();
+  } finally {
+    Date.now = realNow;
+  }
+  assert.deepEqual(calls.at(-2), { command: "music_engine_seek", args: { position: 85 } });
+  assert.deepEqual(calls.at(-1), { command: "music_engine_pause", args: { paused: false } });
+  assert.equal(preferences.smartRewindSeconds(10_000), 0, "a short pause resumes in place");
+  assert.equal(preferences.smartRewindSeconds(2 * 3600_000), 30);
 });
 
 function progressEntry(): progress.BookProgress {

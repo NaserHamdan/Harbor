@@ -32,6 +32,7 @@ type RawBook = {
   totaltimesecs?: RawNumber;
   url_librivox?: string | null;
   url_iarchive?: string | null;
+  url_zip_file?: string | null;
   coverart_jpg?: string | null;
   coverart_thumbnail?: string | null;
   authors?: RawAuthor[] | null;
@@ -147,6 +148,8 @@ export function libriVoxBook(raw: RawBook): Audiobook | null {
     chapterCount: chapters?.length ?? toNumber(raw.num_sections),
     chapters,
     pageUrl: secure(raw.url_librivox),
+    // The zip of all chapters is published when a project is catalogued.
+    recording: !raw.url_zip_file?.trim() || undefined,
   };
 }
 
@@ -171,12 +174,33 @@ function page(offset: number): Record<string, string> {
   };
 }
 
-/** Newest catalogued books first. The feed has no popularity order. */
-export function libriVoxLatest(offset: number, signal?: AbortSignal): Promise<Audiobook[]> {
-  return query({ ...page(offset), sort_order: "desc" }, signal);
+/**
+ * Newest books first. The feed has no popularity order. Without `since` the newest ids
+ * are mostly projects still being recorded, with no files or cover yet; `since` keeps only
+ * catalogued (finished) books. The feed rejects `since` together with `author`, so search
+ * results are filtered on `recording` instead.
+ */
+export function libriVoxLatest(
+  offset: number,
+  signal?: AbortSignal,
+  includeRecording = false,
+): Promise<Audiobook[]> {
+  return query(
+    { ...page(offset), ...(includeRecording ? {} : { since: "1" }), sort_order: "desc" },
+    signal,
+  );
 }
 
-/** Matches titles and authors' last names; title matches come first. */
+/**
+ * The feed's `title` filter is an exact match unless the term starts with `^`, which makes
+ * it a prefix match. Catalog titles drop a leading article ("Adventures of Sherlock
+ * Holmes"), so the term drops one too.
+ */
+function titlePrefix(term: string): string {
+  return `^${term.replace(/^(?:the|an?)\s+/i, "") || term}`;
+}
+
+/** Titles that start with the term and authors' last names; title matches come first. */
 export async function libriVoxSearch(
   term: string,
   offset: number,
@@ -185,7 +209,7 @@ export async function libriVoxSearch(
   const trimmed = term.trim();
   if (!trimmed) return libriVoxLatest(offset, signal);
   const [byTitle, byAuthor] = await Promise.all([
-    query({ ...page(offset), title: trimmed }, signal),
+    query({ ...page(offset), title: titlePrefix(trimmed) }, signal),
     query({ ...page(offset), author: trimmed }, signal),
   ]);
   const seen = new Set<string>();

@@ -57,4 +57,9 @@ export default {
     "Uma pasta tem mais de 20.000 arquivos de áudio, então só parte dela foi lida.",
   "audiobooks.scanError": "Não foi possível ler suas pastas: {error}",
   "audiobooks.noFolderBooks": "Nenhum audiolivro foi encontrado nas suas pastas.",
+  "audiobooks.showRecording": "Mostrar livros em gravação",
+  "audiobooks.recording": "Em gravação",
+  "audiobooks.smartRewind": "Retrocesso inteligente após uma pausa",
+  "audiobooks.voiceBoost": "Reforço de voz",
+  "audiobooks.skipSilence": "Pular silêncio",
 };

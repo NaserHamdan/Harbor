@@ -40,6 +40,7 @@ test("latest asks the feed for one page of newest JSON records with covers", asy
     assert.equal(call.searchParams.get("format"), "json");
     assert.equal(call.searchParams.get("coverart"), "1");
     assert.equal(call.searchParams.get("sort_order"), "desc");
+    assert.equal(call.searchParams.get("since"), "1", "only finished books");
     assert.equal(call.searchParams.get("limit"), String(librivox.LIBRIVOX_PAGE_SIZE));
     assert.equal(call.searchParams.get("offset"), "64");
     assert.equal(call.searchParams.get("extended"), null, "lists skip the heavy section data");
@@ -139,11 +140,48 @@ test("search merges title and author matches without duplicates", async () => {
     const books = await librivox.libriVoxSearch("  austen ", 0);
     assert.deepEqual(
       feed.calls.map((call) => call.searchParams.get("title") ?? call.searchParams.get("author")),
-      ["austen", "austen"],
+      ["^austen", "austen"],
     );
     assert.deepEqual(
       books.map((book) => book.id),
       ["librivox:52", "librivox:7", "librivox:99"],
+    );
+  } finally {
+    feed.restore();
+  }
+});
+
+test("books being recorded are marked and can be included in the latest list", async () => {
+  const feed = mockFeed(() => ({
+    body: {
+      books: [
+        { ...librivoxList.books[0], url_zip_file: "https://archive.org/compress/x.zip" },
+        { ...librivoxList.books[2], url_zip_file: "" },
+      ],
+    },
+  }));
+  try {
+    const books = await librivox.libriVoxLatest(0, undefined, true);
+    assert.equal(feed.calls[0].searchParams.get("since"), null, "no catalogue filter");
+    assert.deepEqual(
+      books.map((book) => book.recording),
+      [undefined, true],
+    );
+  } finally {
+    feed.restore();
+  }
+});
+
+test("title search is a prefix match that ignores a leading article", async () => {
+  const feed = mockFeed(() => ({ body: { books: [] } }));
+  try {
+    await librivox.libriVoxSearch("The Adventures", 0);
+    await librivox.libriVoxSearch("an", 0);
+    assert.deepEqual(
+      feed.calls
+        .map((call) => call.searchParams.get("title"))
+        .filter((title): title is string => title !== null),
+      ["^Adventures", "^an"],
     );
   } finally {
     feed.restore();

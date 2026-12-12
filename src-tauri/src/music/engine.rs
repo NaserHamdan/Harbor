@@ -126,6 +126,12 @@ impl MusicEngine {
         self.deck().set_book_speed(speed).await
     }
 
+    pub async fn set_book_filters(&self, filters: super::audio::BookFilters) -> Result<(), String> {
+        let settings = self.deck_settings().await?;
+        let meter = self.meter_enabled.load(Ordering::SeqCst);
+        self.deck().set_book_filters(filters, &settings, meter).await
+    }
+
     pub async fn book_chapters(&self) -> Vec<super::audio::BookChapterMark> {
         self.deck().book_chapters().await
     }

@@ -141,6 +141,7 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
             )}
             <p className="text-[13px] text-ink-subtle">
               {[
+                header?.recording ? t("audiobooks.recording") : null,
                 header?.durationSec ? formatLength(t, header.durationSec) : null,
                 rows.length || header?.chapterCount
                   ? t("audiobooks.chapterCount", {

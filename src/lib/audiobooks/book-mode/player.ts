@@ -1,11 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
+import { activeProfileId } from "@/lib/active-profile-id";
 import { updateMediaControls } from "@/lib/media-session";
 import { getPlayerBarOwner, registerBookTransport, setPlayerBarOwner } from "@/lib/music/bar-owner";
 import { getMusicState, releaseMusicEngine, subscribeMusic } from "@/lib/music/player";
 import { bookPercent, isBookFinished, readBookProgress, resumePoint } from "../progress";
 import { saveBookProgress } from "../progress-sync";
+import { audiobookSwitch, smartRewindSeconds } from "../preferences";
 import {
   AUDIOBOOK_CONNECTOR,
   chapterList,
@@ -82,6 +84,9 @@ let sleepTicker: ReturnType<typeof setInterval> | null = null;
 let faded = false;
 let wired: Promise<void> | null = null;
 let mediaKey = "";
+/** The profile the book was started in: its progress always saves there. */
+let bookProfile = "";
+let pausedAt = 0;
 
 function publish(patch: Partial<BookModeState>): void {
   state = { ...state, ...patch };
@@ -145,6 +150,8 @@ function saveProgress(settled: boolean): void {
       updatedAt: lastSavedAt,
     },
     settled,
+    lastSavedAt,
+    bookProfile || undefined,
   );
 }
 
@@ -156,6 +163,8 @@ export async function playBook(
   const chapters = chapterList(book);
   if (chapters.length === 0) throw new Error("This audiobook has no chapters to play.");
   if (state.book && state.book.id !== book.id) saveProgress(true);
+  bookProfile = activeProfileId();
+  pausedAt = 0;
   const saved = readBookProgress(book.id);
   const point = start ?? resumePoint(chapters, saved);
   publish({
@@ -193,6 +202,7 @@ async function startChapter(index: number, offset: number): Promise<void> {
       track: chapterTrack(book, chapter),
       speed: state.speed,
       volume: getMusicState().volume,
+      filters: bookFilters(),
     });
     if (token !== request) return;
     primed = true;
@@ -203,16 +213,35 @@ async function startChapter(index: number, offset: number): Promise<void> {
   }
 }
 
+function bookFilters(): { voiceBoost: boolean; skipSilence: boolean } {
+  return { voiceBoost: audiobookSwitch("voiceBoost"), skipSilence: audiobookSwitch("skipSilence") };
+}
+
+/** Applies voice boost and skip silence to the playing chapter after a switch changes. */
+export function refreshBookFilters(): void {
+  if (!state.book || !primed || getPlayerBarOwner() !== "book") return;
+  void invoke("music_book_filters", { filters: bookFilters() }).catch(() => {});
+}
+
+/** Seconds smart rewind replays on resume, or 0 when it is off or the pause was short. */
+function rewindOnResume(): number {
+  if (!pausedAt || !audiobookSwitch("smartRewind")) return 0;
+  return Math.min(state.position, smartRewindSeconds(Date.now() - pausedAt));
+}
+
 export function toggleBook(): void {
   if (!state.book || state.phase === "loading") return;
   if (state.phase === "playing") {
     void invoke("music_engine_pause", { paused: true }).catch(() => {});
     return;
   }
+  const rewind = state.finished ? 0 : rewindOnResume();
+  pausedAt = 0;
   if (!primed || state.phase === "error" || getPlayerBarOwner() !== "book") {
-    void startChapter(state.chapterIndex, state.finished ? 0 : state.position);
+    void startChapter(state.chapterIndex, state.finished ? 0 : state.position - rewind);
     return;
   }
+  if (rewind > 0) seekBook(state.position - rewind);
   void invoke("music_engine_pause", { paused: false }).catch(() => {});
 }
 
@@ -225,9 +254,22 @@ export function seekBook(position: number): void {
   else pendingSeek = target;
 }
 
-/** Skip back 15 s or forward 30 s by default, within the playing file. */
+/**
+ * Skip back 15 s or forward 30 s by default. Skipping back past the start of a chapter
+ * that is its own file lands that far into the end of the previous one.
+ */
 export function skipBook(seconds: number): void {
-  seekBook(state.position + seconds);
+  const book = state.book;
+  const target = state.position + seconds;
+  if (book && seconds < 0 && target < 0 && state.markers.length === 0 && state.chapterIndex > 0) {
+    const previous = chapterList(book)[state.chapterIndex - 1];
+    if (previous?.durationSec) {
+      saveProgress(true);
+      void startChapter(state.chapterIndex - 1, Math.max(0, previous.durationSec + target));
+      return;
+    }
+  }
+  seekBook(target);
 }
 
 function goTo(target: ChapterTarget): void {
@@ -316,9 +358,16 @@ function tickSleep(): void {
     if (timer.kind === "minutes" && remaining === 0) setBookSleepTimer(null);
     return;
   }
-  // The chapter timer ends on the chapter's own end-file event, never on the clock.
   if (timer.kind === "minutes" && remaining === 0) {
     stopForSleep();
+    return;
+  }
+  // A chapter that is its own file ends on its end-file event (onChapterEnd); one marked
+  // inside a longer file ends when playback reaches the next marker.
+  if (timer.kind === "chapter" && state.markers.length > 1 && remaining === 0) {
+    saveProgress(true);
+    stopForSleep();
+    publish({ phase: "paused" });
     return;
   }
   const level = sleepFadeLevel(remaining);
@@ -372,7 +421,10 @@ export function handleBookEngineEvent(payload: EngineEvent): void {
     } else if (payload.name === "pause" && typeof data === "boolean") {
       if (state.phase === "error" || state.phase === "idle") return;
       publish({ phase: data ? "paused" : "playing" });
-      if (data) saveProgress(true);
+      if (data) {
+        pausedAt = Date.now();
+        saveProgress(true);
+      }
     } else if (payload.name === "chapter" && typeof data === "number") {
       publish({ markerIndex: data });
     }
@@ -492,6 +544,11 @@ function publishMediaSession(force = false): void {
 function wire(): Promise<void> {
   if (wired) return wired;
   registerBookTransport({ key: bookKey, publish: () => publishMediaSession(true) });
+  // Another profile never inherits the loaded book or writes into its progress.
+  if (typeof window !== "undefined")
+    window.addEventListener("harbor:active-profile-changed", () => {
+      if (state.book && activeProfileId() !== bookProfile) void closeBook();
+    });
   let musicPhase = getMusicState().phase;
   subscribeMusic(() => {
     const phase = getMusicState().phase;

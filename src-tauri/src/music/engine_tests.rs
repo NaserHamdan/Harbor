@@ -71,6 +71,7 @@ async fn native_meter_reads_real_stereo_preserves_processing_and_disables() {
         connector_id: Some("local".into()),
         spectrum: Arc::new(std::sync::Mutex::new(spectrum::Spectrum::default())),
         book_speed: None,
+        book_filters: Default::default(),
     });
     assert!(engine.meter_snapshot().await.is_none());
     engine
@@ -188,6 +189,7 @@ async fn native_seek_to_end_can_resume_and_paused_seeks_keep_their_position() {
         connector_id: Some("local".into()),
         spectrum: Arc::new(std::sync::Mutex::new(spectrum::Spectrum::default())),
         book_speed: None,
+        book_filters: Default::default(),
     });
 
     engine.seek(3.0).await.expect("seek while paused");

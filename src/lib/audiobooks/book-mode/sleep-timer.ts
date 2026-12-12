@@ -1,3 +1,6 @@
+import { markerAt } from "./chapters";
+import type { BookChapterMark } from "./types";
+
 /** Sleep timer choices: a number of minutes, or the end of the playing chapter. */
 export const SLEEP_TIMER_MINUTES = [15, 30, 45, 60] as const;
 
@@ -15,18 +18,40 @@ export function startSleepTimer(choice: SleepTimerChoice, now: number): SleepTim
 }
 
 /**
+ * Where the playing chapter ends in media time: the next embedded marker inside a
+ * chaptered file, otherwise the end of the file.
+ */
+export function chapterEndSeconds(
+  position: number,
+  duration: number,
+  markers: readonly BookChapterMark[] = [],
+): number {
+  if (markers.length > 1) {
+    const next = markers[markerAt(markers, position) + 1];
+    if (next && next.startSeconds > position) return next.startSeconds;
+  }
+  return duration;
+}
+
+/**
  * Real seconds until the timer stops playback, or null when it cannot tell yet. The
  * chapter end is measured in media time, so it is divided by the playback speed.
  */
 export function sleepRemainingSeconds(
   timer: SleepTimer,
   now: number,
-  chapter: { position: number; duration: number; speed: number },
+  chapter: {
+    position: number;
+    duration: number;
+    speed: number;
+    markers?: readonly BookChapterMark[];
+  },
 ): number | null {
   if (timer.kind === "minutes") return Math.max(0, (timer.endsAt - now) / 1000);
-  const { position, duration, speed } = chapter;
+  const { position, duration, speed, markers } = chapter;
   if (!(duration > 0) || !Number.isFinite(position)) return null;
-  return Math.max(0, (duration - position) / (speed > 0 ? speed : 1));
+  const end = chapterEndSeconds(position, duration, markers);
+  return Math.max(0, (end - position) / (speed > 0 ? speed : 1));
 }
 
 /** Volume multiplier for the fade: 1 until the last ten seconds, then down to 0. */

@@ -56,4 +56,9 @@ export default {
     "Una cartella contiene più di 20.000 file audio, quindi ne è stata letta solo una parte.",
   "audiobooks.scanError": "Impossibile leggere le cartelle: {error}",
   "audiobooks.noFolderBooks": "Nessun audiolibro trovato nelle tue cartelle.",
+  "audiobooks.showRecording": "Mostra i libri in registrazione",
+  "audiobooks.recording": "In registrazione",
+  "audiobooks.smartRewind": "Riavvolgimento intelligente dopo una pausa",
+  "audiobooks.voiceBoost": "Potenziamento voce",
+  "audiobooks.skipSilence": "Salta i silenzi",
 };

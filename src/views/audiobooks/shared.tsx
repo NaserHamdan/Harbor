@@ -98,6 +98,7 @@ export function AudiobookCard({
 }) {
   const t = useT();
   const meta = [
+    book.recording ? t("audiobooks.recording") : null,
     book.durationSec ? formatLength(t, book.durationSec) : null,
     book.chapterCount ? t("audiobooks.chapterCount", { count: book.chapterCount }) : null,
   ]
