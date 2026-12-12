@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpenText, Check, Loader2, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useScrollMemory } from "@/lib/view";
+import { BookmarkList, useBookmarks } from "@/components/audiobooks/bookmark-list";
+import { bookmarkTarget, type Bookmark } from "@/lib/audiobooks/bookmarks";
 import { chapterList } from "@/lib/audiobooks/book-mode/chapters";
 import { playBook, playBookAt, toggleBook, useBookMode } from "@/lib/audiobooks/book-mode/player";
 import { chapterRows, rowAt, rowProgress, type ChapterRow } from "@/lib/audiobooks/chapter-rows";
@@ -43,6 +45,7 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
   const [reading, setReading] = useState(false);
   const mode = useBookMode();
   const progress = useBookProgressMap()[bookId] ?? null;
+  const bookmarks = useBookmarks(bookId);
 
   useEffect(() => {
     let live = true;
@@ -105,6 +108,13 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
   };
 
   const playRow = (row: ChapterRow) => playFrom(row.fileIndex, row.start);
+
+  const jumpTo = (bookmark: Bookmark) => {
+    const target = bookmarkTarget(chapters, bookmark);
+    if (!target) return;
+    if (loaded) playBookAt(target.chapterIndex, target.offset);
+    else start(target);
+  };
 
   const primary = () => {
     if (loaded && mode.phase !== "error") toggleBook();
@@ -263,6 +273,15 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
         )}
 
         {canReadAlong && book && <BookSearch book={book} onJump={playFrom} />}
+
+        {book && bookmarks.length > 0 && (
+          <section className="flex max-w-[720px] flex-col gap-3">
+            <h2 className="text-[20px] font-semibold tracking-tight text-ink">
+              {t("audiobooks.bookmarks")}
+            </h2>
+            <BookmarkList bookId={bookId} rows={rows} onJump={jumpTo} />
+          </section>
+        )}
 
         <div
           className={
