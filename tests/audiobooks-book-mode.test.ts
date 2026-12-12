@@ -205,6 +205,8 @@ test("a book resumes its saved chapter and speed, pauses music and takes the bar
   assert.equal(play?.args.track.id, "audiobook:librivox:42:s2");
   assert.equal(play?.args.speed, 2.25);
   assert.equal(play?.args.volume, 0.6);
+  assert.equal(play?.args.bookId, "librivox:42", "a downloaded chapter is found by its ids");
+  assert.equal(play?.args.chapterId, "s2");
 
   emit({ event: "file-loaded" });
   assert.deepEqual(

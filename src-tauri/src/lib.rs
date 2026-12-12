@@ -2106,6 +2106,10 @@ pub fn run() {
             music::music_book_filters,
             music::music_book_chapters,
             audiobooks::local::audiobooks_local_scan,
+            audiobooks::downloads::audiobooks_download_start,
+            audiobooks::downloads::audiobooks_download_cancel,
+            audiobooks::downloads::audiobooks_download_delete,
+            audiobooks::downloads::audiobooks_downloads_list,
             #[cfg(feature = "music")]
             music::music_deck_loop,
             #[cfg(feature = "music")]

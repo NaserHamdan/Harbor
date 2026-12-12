@@ -35,16 +35,37 @@ fn chapter_stream(track: &MusicTrack) -> Result<MusicStream, String> {
     })
 }
 
+/// The saved copy of a chapter, when this one was downloaded. The ids must name the track,
+/// so a stale call can never swap in another book's file.
+fn downloaded_chapter(
+    app: &tauri::AppHandle,
+    track: &MusicTrack,
+    book_id: Option<String>,
+    chapter_id: Option<String>,
+) -> Option<String> {
+    let (book_id, chapter_id) = (book_id?, chapter_id?);
+    if track.id != format!("{AUDIOBOOK_CONNECTOR}:{book_id}:{chapter_id}") {
+        return None;
+    }
+    crate::audiobooks::downloads::chapter_file(app, &book_id, &chapter_id)
+        .map(|path| path.to_string_lossy().to_string())
+}
+
 /// Starts one chapter at `speed` and returns the speed the engine applied.
 #[tauri::command]
 pub async fn music_book_play(
     app: tauri::AppHandle,
     state: tauri::State<'_, MusicState>,
-    track: MusicTrack,
+    mut track: MusicTrack,
     speed: f64,
     volume: Option<f64>,
     filters: Option<BookFilters>,
+    book_id: Option<String>,
+    chapter_id: Option<String>,
 ) -> Result<f64, String> {
+    if let Some(path) = downloaded_chapter(&app, &track, book_id, chapter_id) {
+        track.playback_url = Some(path);
+    }
     let stream = chapter_stream(&track)?;
     let request = state.begin_play_request();
     super::playback::play_stream(
