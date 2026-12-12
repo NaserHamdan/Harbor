@@ -70,6 +70,7 @@ async fn native_meter_reads_real_stereo_preserves_processing_and_disables() {
         track_id: "meter-fixture".into(),
         connector_id: Some("local".into()),
         spectrum: Arc::new(std::sync::Mutex::new(spectrum::Spectrum::default())),
+        book_speed: None,
     });
     assert!(engine.meter_snapshot().await.is_none());
     engine
@@ -186,6 +187,7 @@ async fn native_seek_to_end_can_resume_and_paused_seeks_keep_their_position() {
         track_id: "seek-fixture".into(),
         connector_id: Some("local".into()),
         spectrum: Arc::new(std::sync::Mutex::new(spectrum::Spectrum::default())),
+        book_speed: None,
     });
 
     engine.seek(3.0).await.expect("seek while paused");
@@ -246,6 +248,20 @@ async fn native_seek_to_end_can_resume_and_paused_seeks_keep_their_position() {
             .is_ok_and(|position| position > 4.05 && position < 5.0)
     })
     .await;
+
+    // Book speed reaches 3x and survives an audio settings push, which would otherwise
+    // reset the session to the music speed and turn pitch correction back off.
+    assert_eq!(engine.set_book_speed(2.5).await.expect("book speed"), 2.5);
+    engine.decks[0]
+        .push_audio(&MusicAudioSettings::default(), "auto", false)
+        .await;
+    assert_eq!(mpv.get_property::<f64>("speed").expect("speed"), 2.5);
+    assert_eq!(
+        mpv.get_property::<String>("audio-pitch-correction")
+            .expect("pitch correction"),
+        "yes"
+    );
+    assert!(engine.book_chapters().await.is_empty());
     drop(mpv);
     engine.stop(false).await.expect("stop isolated player");
     std::fs::remove_file(path).expect("remove silent fixture");

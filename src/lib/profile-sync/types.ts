@@ -16,6 +16,7 @@ export const PROFILE_SECTIONS = [
   "settings",
   "theme",
   "playerlayout",
+  "audiobooks",
 ] as const;
 
 export const ACCOUNT_SECTIONS = ["profiles", "watchedby"] as const;

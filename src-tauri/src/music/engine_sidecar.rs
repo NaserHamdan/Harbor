@@ -209,6 +209,18 @@ impl MusicEngine {
         Ok(())
     }
 
+    /// Plays the current session as an audiobook at `speed`; returns the applied speed.
+    pub async fn set_book_speed(&self,speed:f64)->Result<f64,String>{
+        let applied=request(json!({"command":"mpv_book_speed",
+            "deck":self.primary_deck(),"speed":speed})).await?;
+        Ok(applied.as_f64().unwrap_or_else(||super::audio::book_speed(speed)))
+    }
+
+    pub async fn book_chapters(&self)->Vec<super::audio::BookChapterMark>{
+        request(json!({"command":"mpv_book_chapters","deck":self.primary_deck()})).await
+            .ok().and_then(|value|serde_json::from_value(value).ok()).unwrap_or_default()
+    }
+
     pub fn primary_deck(&self)->usize{self.primary.load(Ordering::SeqCst).min(1)}
 
     pub async fn set_primary_deck(&self,index:usize)->bool{

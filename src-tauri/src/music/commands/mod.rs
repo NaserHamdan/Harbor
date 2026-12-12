@@ -2,12 +2,14 @@ mod accounts;
 mod audio;
 mod collection;
 mod fx;
+mod book;
 mod playback;
 mod cable;
 mod scratch;
 mod search;
 
 pub use accounts::*;
+pub use book::*;
 pub use audio::*;
 pub use collection::*;
 pub use fx::*;

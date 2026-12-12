@@ -142,6 +142,19 @@ async fn play_track(
         return Ok(());
     }
     let stream = stream?;
+    play_stream(app, state, request, track, stream, volume).await
+}
+
+/// Hands a resolved stream to the engine that should own it, stopping whichever engine
+/// held playback before. Music tracks and audiobook chapters both end here.
+pub(super) async fn play_stream(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, MusicState>,
+    request: u64,
+    track: MusicTrack,
+    stream: super::super::MusicStream,
+    volume: f64,
+) -> Result<(), String> {
     let source = crate::music::trace::source_label(track.connector_id.as_deref());
     let transport = if stream.url.starts_with("https://") || stream.url.starts_with("http://") { "http" }
         else if track.connector_id.as_deref() == Some("local") { "local-file" }

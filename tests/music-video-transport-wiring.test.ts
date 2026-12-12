@@ -53,6 +53,7 @@ function loadPlayer() {
     if (name === "@tauri-apps/api/event") return { listen: async () => () => {} };
     if (name === "react") return { useSyncExternalStore: () => undefined };
     if (name === "./source-selection") return { selectSourceCandidate };
+    if (name === "./bar-owner") return { getPlayerBarOwner: () => "music" };
     if (name === "./source-version")
       return { compatibleVocalVersion: () => true, shouldResolvePreferredSource: () => false };
     if (name === "./playlist-autoplay")

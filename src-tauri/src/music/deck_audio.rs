@@ -51,7 +51,8 @@ impl MusicDeck {
                 .set_property("volume", ceiling)
                 .map_err(|error| error.to_string())?;
         }
-        core_setup::apply_music_audio(&session.mpv, settings, device, meter)
+        let book = session.book_speed.map(|speed| settings.for_book(speed));
+        core_setup::apply_music_audio(&session.mpv, book.as_ref().unwrap_or(settings), device, meter)
     }
 
     pub(super) async fn push_audio(
@@ -62,7 +63,13 @@ impl MusicDeck {
     ) {
         let slot = self.inner.lock().await;
         if let Some(session) = slot.as_ref() {
-            let _ = core_setup::apply_music_audio(&session.mpv, settings, device, meter);
+            let book = session.book_speed.map(|speed| settings.for_book(speed));
+            let _ = core_setup::apply_music_audio(
+                &session.mpv,
+                book.as_ref().unwrap_or(settings),
+                device,
+                meter,
+            );
         }
     }
 
