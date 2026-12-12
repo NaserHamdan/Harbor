@@ -10,6 +10,16 @@ export type MediaServerResponse<T = unknown> = {
   body: T;
 };
 
+/** A response outside 2xx; `status` lets a caller tell a rejected login from a down server. */
+export class MediaServerHttpError extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super(`Media server request failed (${status})`);
+    this.status = status;
+    this.name = "MediaServerHttpError";
+  }
+}
+
 export function normalizeServerOrigin(value: string): string {
   const trimmed = value.trim();
   const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`);
@@ -88,6 +98,6 @@ export async function mediaServerRequest<T>(
     /* non-JSON response */
   }
   if (response.status < 200 || response.status >= 300)
-    throw new Error(`Media server request failed (${response.status})`);
+    throw new MediaServerHttpError(response.status);
   return { ...response, body: body as T };
 }

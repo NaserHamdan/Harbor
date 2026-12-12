@@ -13,7 +13,9 @@ import {
   removeAudiobookSource,
   subscribeAudiobookSources,
 } from "@/lib/audiobooks/sources";
+import type { AudiobookServer } from "@/lib/audiobooks/servers";
 import type { AudiobookSource } from "@/lib/audiobooks/types";
+import { AudiobookServers } from "./servers";
 
 export function useAudiobookFolders(): AudiobookSource[] {
   const [folders, setFolders] = useState(listAudiobookFolders);
@@ -35,7 +37,13 @@ export async function pickAudiobookFolder(): Promise<void> {
 const buttonClass =
   "flex h-9 items-center gap-2 rounded-lg border border-edge-soft bg-elevated/40 px-3.5 text-[13px] text-ink transition-colors hover:bg-elevated/70 disabled:opacity-50";
 
-export function AudiobookFolders({ folders }: { folders: AudiobookSource[] }) {
+export function AudiobookFolders({
+  folders,
+  servers,
+}: {
+  folders: AudiobookSource[];
+  servers: AudiobookServer[];
+}) {
   const t = useT();
   const library = useLocalLibrary();
   const missing = new Set(library.missingFolders);
@@ -126,6 +134,8 @@ export function AudiobookFolders({ folders }: { folders: AudiobookSource[] }) {
           folders.length > 0 &&
           library.books.length === 0 && <span>{t("audiobooks.noFolderBooks")}</span>}
       </div>
+
+      <AudiobookServers servers={servers} />
     </section>
   );
 }

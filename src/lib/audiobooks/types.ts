@@ -1,7 +1,7 @@
 // The shape every audiobook source returns, so the player and the screens never
 // need to know where a book came from.
 
-export type AudiobookSourceKind = "librivox" | "local";
+export type AudiobookSourceKind = "librivox" | "local" | "audiobookshelf";
 
 export type AudiobookSource = {
   id: string;
@@ -40,6 +40,8 @@ export type Audiobook = {
   coverThumb?: string;
   language?: string;
   genres: string[];
+  /** Series the book belongs to, with its place in each when the source knows it. */
+  series?: { name: string; sequence?: string }[];
   durationSec?: number;
   chapterCount?: number;
   /** Present only once the book's detail has been loaded. */
