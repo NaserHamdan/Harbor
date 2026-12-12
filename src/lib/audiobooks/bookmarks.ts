@@ -3,8 +3,9 @@ import { durableSetItem } from "@/lib/durable-store";
 import type { ProgressChapter } from "./progress";
 
 /**
- * Bookmarks, per book, per profile. Kept on this device and in `user-data.json` (durable),
- * not synced: a new profile section needs Harbor backend support first.
+ * Bookmarks, per book, per profile. Kept on this device and in `user-data.json` (durable).
+ * There is no account sync section for them (that needs Harbor backend support); bookmarks
+ * of a book from an Audiobookshelf server sync with that server (server-sync.ts).
  */
 export type Bookmark = {
   id: string;
@@ -171,6 +172,19 @@ export function removeBookmark(bookId: string, id: string, profileId = activePro
   const next = list.filter((item) => item.id !== id);
   if (next.length === list.length) return false;
   return writeBookList(bookId, next, profileId);
+}
+
+/**
+ * Replaces one book's bookmarks; used by server sync, which hands over an already merged
+ * list. Ids, notes and times are cleaned like stored ones.
+ */
+export function replaceBookmarks(
+  bookId: string,
+  list: readonly Bookmark[],
+  profileId = activeProfileId(),
+): boolean {
+  const clean = normalizeBookmarks({ [bookId]: list })[bookId] ?? [];
+  return writeBookList(bookId, clean, profileId);
 }
 
 export function subscribeBookmarks(listener: () => void): () => void {

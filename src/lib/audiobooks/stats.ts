@@ -215,6 +215,35 @@ export function subscribeListeningStats(listener: () => void): () => void {
 type Pending = { profileId: string; bookId: string; seconds: number; at: number };
 type Baseline = { profileId: string; bookId: string; position: number; at: number };
 
+export type ListeningSlice = Pending;
+const flushListeners = new Set<(slice: ListeningSlice) => void>();
+
+/** Hears each slice of listening as it is written, so a book's server can record it too. */
+export function subscribeListeningFlush(listener: (slice: ListeningSlice) => void): () => void {
+  flushListeners.add(listener);
+  return () => flushListeners.delete(listener);
+}
+
+/**
+ * Adds listening heard on another device (from a book's server) to `day`. Never reaches the
+ * flush listeners, so it is not sent back.
+ */
+export function importListening(
+  profileId: string,
+  bookId: string,
+  seconds: number,
+  day: string,
+  at: number,
+): void {
+  if (!DAY_PATTERN.test(day)) return;
+  const [y, m, d] = day.split("-").map(Number);
+  const when = dayKey(at) === day ? at : new Date(y, m - 1, d, 12).getTime();
+  writeListeningStats(
+    addListening(readListeningStats(profileId), bookId, seconds, when),
+    profileId,
+  );
+}
+
 let baseline: Baseline | null = null;
 let pending: Pending | null = null;
 let lastFlushAt = 0;
@@ -228,6 +257,7 @@ export function flushListening(): void {
     addListening(readListeningStats(entry.profileId), entry.bookId, entry.seconds, entry.at),
     entry.profileId,
   );
+  for (const listener of flushListeners) listener(entry);
 }
 
 /**

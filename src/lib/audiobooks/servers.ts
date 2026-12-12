@@ -27,6 +27,33 @@ export type AudiobookServer = {
 
 export type AudiobookServerLibrary = { id: string; name: string };
 
+/** A bookmark as the server keeps it: book-wide seconds and a title. */
+export type ServerBookmark = { itemId: string; time: number; title: string; createdAt: number };
+
+/** One listening session at the server; `deviceId` says which device recorded it. */
+export type ServerSession = {
+  id: string;
+  itemId: string;
+  deviceId: string | null;
+  seconds: number;
+  /** Local day `YYYY-MM-DD` it was heard on. */
+  day: string;
+  updatedAt: number;
+};
+
+/** A session this device records, sent again with a growing `seconds` while it lasts. */
+export type SessionPush = {
+  id: string;
+  deviceId: string;
+  seconds: number;
+  /** Book-wide seconds where the session started and where it is now. */
+  startTime: number;
+  currentTime: number;
+  startedAt: number;
+  updatedAt: number;
+  day: string;
+};
+
 /** What a server kind provides; the screens and the sync only talk to this. */
 export type AudiobookServerProvider = {
   kind: AudiobookServerKind;
@@ -47,6 +74,18 @@ export type AudiobookServerProvider = {
   progressList(server: AudiobookServer): Promise<{ itemId: string; updatedAt: number }[]>;
   pushProgress(server: AudiobookServer, book: Audiobook, entry: BookProgress): Promise<void>;
   signOut(server: AudiobookServer): Promise<void>;
+  /** Optional: kinds without bookmarks or sessions leave those local. */
+  bookmarks?: {
+    list(server: AudiobookServer): Promise<ServerBookmark[]>;
+    add(server: AudiobookServer, itemId: string, time: number, title: string): Promise<void>;
+    update(server: AudiobookServer, itemId: string, time: number, title: string): Promise<void>;
+    remove(server: AudiobookServer, itemId: string, time: number): Promise<void>;
+  };
+  sessions?: {
+    push(server: AudiobookServer, book: Audiobook, session: SessionPush): Promise<void>;
+    /** Newest first, `page` from 0. */
+    list(server: AudiobookServer, page: number): Promise<ServerSession[]>;
+  };
 };
 
 const KEY = "harbor.audiobooks.servers.v1";
