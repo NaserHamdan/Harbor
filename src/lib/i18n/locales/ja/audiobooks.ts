@@ -71,4 +71,10 @@ export default {
   "audiobooks.readAlongFollow": "朗読に合わせる",
   "audiobooks.readAlongError": "テキストを読み込めませんでした。",
   "audiobooks.readAlongOpenEbook": "電子書籍で開く",
+  "audiobooks.searchInBook": "この本の本文を検索",
+  "audiobooks.searchInBookNone": "本文に一致する箇所はありません。",
+  "audiobooks.searchInBookCount": "{count} 件見つかりました。",
+  "audiobooks.searchInBookFirst": "{total} 件中、最初の {count} 件を表示しています。",
+  "audiobooks.searchInBookEstimate": "時間は本文からの推定です。",
+  "audiobooks.searchInBookPlay": "{chapter} を約 {time} から再生",
 };

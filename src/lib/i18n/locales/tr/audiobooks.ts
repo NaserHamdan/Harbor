@@ -71,4 +71,10 @@ export default {
   "audiobooks.readAlongFollow": "Anlatımı takip et",
   "audiobooks.readAlongError": "Metin yüklenemedi.",
   "audiobooks.readAlongOpenEbook": "E-kitaplarda aç",
+  "audiobooks.searchInBook": "Bu kitabın metninde ara",
+  "audiobooks.searchInBookNone": "Metinde eşleşme yok.",
+  "audiobooks.searchInBookCount": "{count} eşleşme.",
+  "audiobooks.searchInBookFirst": "{total} eşleşmeden ilk {count} tanesi gösteriliyor.",
+  "audiobooks.searchInBookEstimate": "Süreler metne göre tahmin edilir.",
+  "audiobooks.searchInBookPlay": "{chapter} bölümünü yaklaşık {time} itibarıyla oynat",
 };

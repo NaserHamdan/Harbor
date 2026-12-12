@@ -68,4 +68,10 @@ export default {
   "audiobooks.readAlongFollow": "تابع السرد",
   "audiobooks.readAlongError": "تعذّر تحميل النص.",
   "audiobooks.readAlongOpenEbook": "فتح في الكتب الإلكترونية",
+  "audiobooks.searchInBook": "ابحث في نص هذا الكتاب",
+  "audiobooks.searchInBookNone": "لا توجد نتائج في النص.",
+  "audiobooks.searchInBookCount": "عدد النتائج: {count}.",
+  "audiobooks.searchInBookFirst": "عرض أول {count} من {total} نتيجة.",
+  "audiobooks.searchInBookEstimate": "الأوقات تقديرية بحسب النص.",
+  "audiobooks.searchInBookPlay": "تشغيل {chapter} من حوالي {time}",
 };

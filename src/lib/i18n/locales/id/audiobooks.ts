@@ -72,4 +72,10 @@ export default {
   "audiobooks.readAlongFollow": "Ikuti narasi",
   "audiobooks.readAlongError": "Teks tidak dapat dimuat.",
   "audiobooks.readAlongOpenEbook": "Buka di eBook",
+  "audiobooks.searchInBook": "Cari di teks buku ini",
+  "audiobooks.searchInBookNone": "Tidak ada kecocokan di teks.",
+  "audiobooks.searchInBookCount": "{count} kecocokan.",
+  "audiobooks.searchInBookFirst": "Menampilkan {count} pertama dari {total} kecocokan.",
+  "audiobooks.searchInBookEstimate": "Waktu diperkirakan dari teks.",
+  "audiobooks.searchInBookPlay": "Putar {chapter} dari sekitar {time}",
 };

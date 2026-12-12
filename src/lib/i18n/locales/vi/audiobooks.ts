@@ -69,4 +69,10 @@ export default {
   "audiobooks.readAlongFollow": "Theo lời đọc",
   "audiobooks.readAlongError": "Không thể tải văn bản.",
   "audiobooks.readAlongOpenEbook": "Mở trong Sách điện tử",
+  "audiobooks.searchInBook": "Tìm trong văn bản của cuốn sách này",
+  "audiobooks.searchInBookNone": "Không tìm thấy trong văn bản.",
+  "audiobooks.searchInBookCount": "{count} kết quả.",
+  "audiobooks.searchInBookFirst": "Đang hiện {count} kết quả đầu tiên trong {total}.",
+  "audiobooks.searchInBookEstimate": "Thời gian được ước tính từ văn bản.",
+  "audiobooks.searchInBookPlay": "Phát {chapter} từ khoảng {time}",
 };

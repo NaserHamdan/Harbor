@@ -71,4 +71,10 @@ export default {
   "audiobooks.readAlongFollow": "Seguir la narración",
   "audiobooks.readAlongError": "No se pudo cargar el texto.",
   "audiobooks.readAlongOpenEbook": "Abrir en Libros electrónicos",
+  "audiobooks.searchInBook": "Buscar en el texto de este libro",
+  "audiobooks.searchInBookNone": "No hay coincidencias en el texto.",
+  "audiobooks.searchInBookCount": "Coincidencias: {count}.",
+  "audiobooks.searchInBookFirst": "Se muestran las primeras {count} de {total} coincidencias.",
+  "audiobooks.searchInBookEstimate": "Los tiempos se estiman a partir del texto.",
+  "audiobooks.searchInBookPlay": "Reproducir {chapter} desde aproximadamente {time}",
 };

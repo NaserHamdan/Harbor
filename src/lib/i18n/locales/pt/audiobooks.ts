@@ -72,4 +72,10 @@ export default {
   "audiobooks.readAlongFollow": "Acompanhar a narração",
   "audiobooks.readAlongError": "Não foi possível carregar o texto.",
   "audiobooks.readAlongOpenEbook": "Abrir em E-books",
+  "audiobooks.searchInBook": "Pesquisar no texto deste livro",
+  "audiobooks.searchInBookNone": "Nenhum resultado no texto.",
+  "audiobooks.searchInBookCount": "Resultados: {count}.",
+  "audiobooks.searchInBookFirst": "Mostrando os primeiros {count} de {total} resultados.",
+  "audiobooks.searchInBookEstimate": "Os tempos são estimados a partir do texto.",
+  "audiobooks.searchInBookPlay": "Reproduzir {chapter} a partir de cerca de {time}",
 };
