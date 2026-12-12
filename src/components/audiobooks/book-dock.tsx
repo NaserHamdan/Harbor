@@ -7,7 +7,15 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Gauge, ListOrdered, Moon, RotateCcw, RotateCw, Users } from "lucide-react";
+import {
+  Bookmark as BookmarkIcon,
+  Gauge,
+  ListOrdered,
+  Moon,
+  RotateCcw,
+  RotateCw,
+  Users,
+} from "lucide-react";
 import { AnchoredMenu } from "@/components/anchored-menu";
 import { MusicGlyph } from "@/components/icons/music-glyph";
 import { useDockInset } from "@/components/music/use-dock-inset";
@@ -16,8 +24,7 @@ import { useT } from "@/lib/i18n";
 import { useView } from "@/lib/view";
 import { usePlayerBarOwner } from "@/lib/music/use-bar-owner";
 import { trackViewportBottom } from "@/lib/viewport-bottom";
-import { chapterList } from "@/lib/audiobooks/book-mode/chapters";
-import { chapterRows, rowAt } from "@/lib/audiobooks/chapter-rows";
+import { bookmarkTarget, type Bookmark } from "@/lib/audiobooks/bookmarks";
 import {
   closeBook,
   nextBookChapter,
@@ -32,13 +39,8 @@ import {
   SKIP_FORWARD_SECONDS,
   toggleBook,
   useBookMode,
-  type BookModeState,
 } from "@/lib/audiobooks/book-mode/player";
-import {
-  SLEEP_TIMER_MINUTES,
-  sleepRemainingSeconds,
-  type SleepTimerChoice,
-} from "@/lib/audiobooks/book-mode/sleep-timer";
+import { SLEEP_TIMER_MINUTES, type SleepTimerChoice } from "@/lib/audiobooks/book-mode/sleep-timer";
 import {
   audiobookSwitch,
   setAudiobookSwitch,
@@ -48,31 +50,24 @@ import {
 import { leaveBookRoom, useBookRoom } from "@/lib/audiobooks/together/book-room";
 import { AudiobookCover, clockLabel } from "@/views/audiobooks/shared";
 import { BookTogetherItems } from "./book-together";
+import {
+  BOOK_SPEEDS,
+  speedLabel,
+  useBookDisplay,
+  useScrub,
+  useSleepRemaining,
+} from "./book-display";
+import { BookNowPlaying } from "./book-now-playing";
+import { BookmarkList, bookmarkHere } from "./bookmark-list";
 import "@/components/music/music-dock.css";
 import "@/components/music/music-dock-overflow.css";
 
 const DOCK_HEIGHT = 76;
-export const BOOK_SPEEDS = [0.5, 0.75, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3] as const;
 
 const ICON_BUTTON =
   "music-dock-icon grid h-11 w-11 shrink-0 place-items-center text-ink-muted transition-colors duration-200 ease-out";
 
-type Menu = "speed" | "sleep" | "chapters" | "together" | null;
-
-function speedLabel(speed: number): string {
-  return `${Number(speed.toFixed(2))}×`;
-}
-
-/** Seconds until the sleep timer stops playback, refreshed every second while it runs. */
-function useSleepRemaining(state: BookModeState): number | null {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!state.sleep) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [state.sleep]);
-  return state.sleep ? sleepRemainingSeconds(state.sleep, now, state) : null;
-}
+type Menu = "speed" | "sleep" | "chapters" | "bookmarks" | "together" | null;
 
 /**
  * The player bar while an audiobook owns it. Music keeps its own dock; exactly one of the
@@ -92,14 +87,18 @@ export function BookDock() {
     audiobookSwitch("listenTogether"),
   );
   const bookRoom = useBookRoom();
+  const bookmarksButton = useRef<HTMLButtonElement | null>(null);
   const [menu, setMenu] = useState<Menu>(null);
-  const [scrub, setScrub] = useState<number | null>(null);
+  const [nowPlaying, setNowPlaying] = useState(false);
+  const [scrub, setScrub] = useScrub(state);
+  const view = useBookDisplay(state, scrub);
   const book = state.book;
   const visible = owner === "book" && !!book && topKind !== "player" && topKind !== "picker";
   const measuredInset = useDockInset(dockRef, visible, false, topKind === "games");
   const inset = chromeHidden ? 0 : measuredInset;
   const sleepLeft = useSleepRemaining(state);
   const closeMenu = useCallback(() => setMenu(null), []);
+  const closeNowPlaying = useCallback(() => setNowPlaying(false), []);
 
   useEffect(() => trackViewportBottom(), []);
 
@@ -118,6 +117,7 @@ export function BookDock() {
   useEffect(() => {
     if (!visible) {
       setMenu(null);
+      setNowPlaying(false);
       return;
     }
     const root = document.documentElement;
@@ -142,36 +142,15 @@ export function BookDock() {
     });
   }, [menu]);
 
-  useEffect(() => setScrub(null), [book?.id, state.chapterIndex]);
-  useEffect(() => {
-    if (scrub !== null && Math.abs(state.position - scrub) < 1.5) setScrub(null);
-  }, [scrub, state.position]);
-
   if (!visible || !book) return null;
 
-  const chapters = chapterList(book);
-  const chapter = chapters[state.chapterIndex];
-  const marker = state.markerIndex >= 0 ? state.markers[state.markerIndex] : undefined;
-  const chapterTitle =
-    marker?.title ||
-    chapter?.title ||
-    t("audiobooks.chapterNumber", { number: state.chapterIndex + 1 });
-  const loading = state.phase === "loading";
-  const playing = state.phase === "playing";
-  const duration = Math.max(state.duration || chapter?.durationSec || 0, 1);
-  const position = Math.max(0, Math.min(scrub ?? state.position, duration));
-  const percent = `${(position / duration) * 100}%`;
-  const hasNext = state.chapterIndex + 1 < chapters.length || state.markers.length > 1;
-  // The playing file's markers come from mpv, so a chaptered file lists them even when
-  // its source could not.
-  const rows = chapterRows(
-    chapters.map((item, index) =>
-      index === state.chapterIndex && state.markers.length > 1
-        ? { ...item, marks: state.markers }
-        : item,
-    ),
-  );
-  const currentRow = rowAt(rows, state.chapterIndex, state.position);
+  const { chapterTitle, duration, position, percent, rows, currentRow, hasNext, loading, playing } =
+    view;
+  const jump = (bookmark: Bookmark) => {
+    const target = bookmarkTarget(view.chapters, bookmark);
+    if (target) playBookAt(target.chapterIndex, target.offset);
+    closeMenu();
+  };
   const toggle = (next: Exclude<Menu, null>) => setMenu((open) => (open === next ? null : next));
 
   return (
@@ -211,8 +190,12 @@ export function BookDock() {
       <div className="grid h-full grid-cols-[1fr_auto_auto] items-center gap-1 px-3 pt-2 pb-2 @[700px]:gap-2 @[700px]:px-5 @[900px]:grid-cols-[1fr_auto_1fr]">
         <button
           type="button"
-          onClick={() => openAudiobook(book.id)}
-          title={t("audiobooks.openBook")}
+          onClick={() => {
+            setMenu(null);
+            setNowPlaying(true);
+          }}
+          aria-haspopup="dialog"
+          title={t("audiobooks.openNowPlaying")}
           className="flex min-w-0 items-center gap-3 text-start"
         >
           <AudiobookCover book={{ ...book, title: book.title }} className="size-11 rounded-md" />
@@ -335,6 +318,18 @@ export function BookDock() {
             <ListOrdered size={19} aria-hidden="true" />
           </button>
           <button
+            ref={bookmarksButton}
+            type="button"
+            onClick={() => toggle("bookmarks")}
+            aria-haspopup="dialog"
+            aria-expanded={menu === "bookmarks"}
+            aria-label={t("audiobooks.bookmarks")}
+            title={t("audiobooks.bookmarks")}
+            className={`hidden @[500px]:grid ${ICON_BUTTON}`}
+          >
+            <BookmarkIcon size={18} aria-hidden="true" />
+          </button>
+          <button
             type="button"
             onClick={() => void closeBook()}
             aria-label={t("audiobooks.close")}
@@ -452,6 +447,33 @@ export function BookDock() {
           </MenuItem>
         ))}
       </DockMenu>
+
+      <DockMenu
+        anchorRef={bookmarksButton}
+        open={menu === "bookmarks"}
+        onClose={closeMenu}
+        label={t("audiobooks.bookmarks")}
+        role="dialog"
+        width={340}
+      >
+        <BookmarkList
+          bookId={book.id}
+          rows={rows}
+          onJump={jump}
+          onAdd={() => bookmarkHere(state)}
+        />
+      </DockMenu>
+
+      {nowPlaying && (
+        <BookNowPlaying
+          state={state}
+          onClose={closeNowPlaying}
+          onOpenBook={() => {
+            setNowPlaying(false);
+            openAudiobook(book.id);
+          }}
+        />
+      )}
     </aside>
   );
 }
@@ -462,6 +484,7 @@ function DockMenu({
   onClose,
   label,
   width = 200,
+  role = "menu",
   children,
 }: {
   anchorRef: RefObject<HTMLElement | null>;
@@ -469,6 +492,8 @@ function DockMenu({
   onClose: () => void;
   label: string;
   width?: number;
+  /** "dialog" for a panel of ordinary buttons and fields rather than menu items. */
+  role?: "menu" | "dialog";
   children: ReactNode;
 }) {
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -482,7 +507,8 @@ function DockMenu({
       const chosen = menuRef.current?.querySelector<HTMLButtonElement>(
         "[role='menuitemradio'][aria-checked='true']",
       );
-      (chosen ?? items?.[0])?.focus({ preventScroll: false });
+      const first = menuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)");
+      (chosen ?? items?.[0] ?? first)?.focus({ preventScroll: false });
     });
     return () => cancelAnimationFrame(frame);
   }, [open]);
@@ -490,7 +516,7 @@ function DockMenu({
     <AnchoredMenu anchorRef={anchorRef} open={open} onClose={onClose} width={width} align="center">
       <div
         ref={menuRef}
-        role="menu"
+        role={role}
         aria-label={label}
         className="music-dock-overflow-menu animate-menu-in-up max-h-[60vh] overflow-y-auto"
       >

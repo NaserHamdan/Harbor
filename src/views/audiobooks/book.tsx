@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Check, History, Loader2, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
+import {
+  BookOpenText,
+  Check,
+  History,
+  Loader2,
+  Pause,
+  Play,
+  RotateCcw,
+  Volume2,
+} from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useScrollMemory } from "@/lib/view";
+import { BookmarkList, useBookmarks } from "@/components/audiobooks/bookmark-list";
+import { bookmarkTarget, type Bookmark } from "@/lib/audiobooks/bookmarks";
 import { chapterList } from "@/lib/audiobooks/book-mode/chapters";
 import { playBook, playBookAt, toggleBook, useBookMode } from "@/lib/audiobooks/book-mode/player";
 import { chapterRows, rowAt, rowProgress, type ChapterRow } from "@/lib/audiobooks/chapter-rows";
@@ -11,6 +22,7 @@ import {
   rememberAudiobook,
   type AudiobookSummary,
 } from "@/lib/audiobooks/library";
+import { readAlongId } from "@/lib/audiobooks/read-along";
 import type { Audiobook } from "@/lib/audiobooks/types";
 import { audiobookSwitch, subscribeAudiobookPreferences } from "@/lib/audiobooks/preferences";
 import {
@@ -20,6 +32,8 @@ import {
   recapSummarizer,
   type BookRecap,
 } from "@/lib/audiobooks/recap";
+import { BookSearch } from "./book-search";
+import { ReadAlongPanel } from "./read-along";
 import {
   AudiobookCover,
   clockLabel,
@@ -45,8 +59,10 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [playError, setPlayError] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
   const mode = useBookMode();
   const progress = useBookProgressMap()[bookId] ?? null;
+  const bookmarks = useBookmarks(bookId);
 
   useEffect(() => {
     let live = true;
@@ -97,6 +113,8 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
   // Read once per page visit: resuming moves updatedAt on, which would hide the card mid-read.
   const [openedAt] = useState(() => Date.now());
   const recap = recapOn && !loaded ? bookRecap(chapters, progress, openedAt) : null;
+  const canReadAlong = !!book && !!readAlongId(book);
+  const readingAlong = reading && canReadAlong;
 
   const start = (from?: { chapterIndex: number; offset: number }) => {
     if (!book) return;
@@ -107,9 +125,18 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
     );
   };
 
-  const playRow = (row: ChapterRow) => {
-    if (loaded) playBookAt(row.fileIndex, row.start);
-    else start({ chapterIndex: row.fileIndex, offset: row.start });
+  const playFrom = (chapterIndex: number, offset: number) => {
+    if (loaded) playBookAt(chapterIndex, offset);
+    else start({ chapterIndex, offset });
+  };
+
+  const playRow = (row: ChapterRow) => playFrom(row.fileIndex, row.start);
+
+  const jumpTo = (bookmark: Bookmark) => {
+    const target = bookmarkTarget(chapters, bookmark);
+    if (!target) return;
+    if (loaded) playBookAt(target.chapterIndex, target.offset);
+    else start(target);
   };
 
   const primary = () => {
@@ -202,6 +229,17 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
                   {t("audiobooks.startOver")}
                 </button>
               )}
+              {canReadAlong && (
+                <button
+                  type="button"
+                  aria-pressed={readingAlong}
+                  onClick={() => setReading((open) => !open)}
+                  className={`flex h-12 items-center gap-2 rounded-full border border-edge-soft px-5 text-[13.5px] text-ink transition-colors hover:bg-elevated/70 ${readingAlong ? "bg-elevated/80" : "bg-elevated/40"}`}
+                >
+                  <BookOpenText size={16} aria-hidden="true" />
+                  {t("audiobooks.readAlong")}
+                </button>
+              )}
               {progress?.finished && (
                 <span className="flex items-center gap-1.5 text-[13px] text-ink-muted">
                   <Check size={15} aria-hidden="true" />
@@ -260,71 +298,97 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
           <Loader2 size={22} className="animate-spin text-ink-subtle motion-reduce:animate-none" />
         )}
 
-        {rows.length > 0 && (
-          <section className="flex flex-col gap-3">
+        {canReadAlong && book && <BookSearch book={book} onJump={playFrom} />}
+
+        {book && bookmarks.length > 0 && (
+          <section className="flex max-w-[720px] flex-col gap-3">
             <h2 className="text-[20px] font-semibold tracking-tight text-ink">
-              {t("audiobooks.chapters")}
+              {t("audiobooks.bookmarks")}
             </h2>
-            <ol className="flex flex-col">
-              {rows.map((row, index) => {
-                const current = index === currentRow;
-                const played = !!progress?.finished || (currentRow >= 0 && index < currentRow);
-                // A file without a listed length borrows the one mpv measured.
-                const length =
-                  row.durationSec ??
-                  (loaded && mode.duration > row.start ? mode.duration - row.start : 0);
-                const partial =
-                  current && (loaded || progress)
-                    ? rowProgress({ ...row, durationSec: length }, position)
-                    : 0;
-                const readers = row.readers;
-                return (
-                  <li key={row.key}>
-                    <button
-                      type="button"
-                      aria-current={current && loaded ? "true" : undefined}
-                      onClick={() => playRow(row)}
-                      className={`group grid w-full grid-cols-[2.5rem_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-start transition-colors hover:bg-elevated/60 ${current ? "bg-elevated/40" : ""}`}
-                    >
-                      <span className="grid place-items-center text-[13px] tabular-nums text-ink-subtle">
-                        {current && playing ? (
-                          <Volume2 size={16} className="text-ink" aria-hidden="true" />
-                        ) : played ? (
-                          <Check size={16} aria-label={t("audiobooks.played")} />
-                        ) : (
-                          index + 1
-                        )}
-                      </span>
-                      <span className="flex min-w-0 flex-col gap-0.5">
-                        <span
-                          className={`truncate text-[14px] ${played && !current ? "text-ink-muted" : "text-ink"}`}
-                        >
-                          {row.title || t("audiobooks.chapterNumber", { number: index + 1 })}
-                        </span>
-                        {readers.length > 0 && (
-                          <span className="truncate text-[12px] text-ink-subtle">
-                            {readers.join(", ")}
-                          </span>
-                        )}
-                        {partial > 0 && (
-                          <span className="mt-1 block h-1 w-full max-w-[240px] overflow-hidden rounded-full bg-elevated">
-                            <span
-                              className="block h-full rounded-full bg-accent"
-                              style={{ width: `${Math.round(partial * 100)}%` }}
-                            />
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-[12.5px] tabular-nums text-ink-subtle">
-                        {row.durationSec ? clockLabel(row.durationSec) : ""}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
+            <BookmarkList bookId={bookId} rows={rows} onJump={jumpTo} />
           </section>
         )}
+
+        <div
+          className={
+            readingAlong
+              ? "grid items-start gap-8 lg:grid-cols-[minmax(280px,2fr)_minmax(0,3fr)]"
+              : "contents"
+          }
+        >
+          {rows.length > 0 && (
+            <section className="flex min-w-0 flex-col gap-3">
+              <h2 className="text-[20px] font-semibold tracking-tight text-ink">
+                {t("audiobooks.chapters")}
+              </h2>
+              <ol className="flex flex-col">
+                {rows.map((row, index) => {
+                  const current = index === currentRow;
+                  const played = !!progress?.finished || (currentRow >= 0 && index < currentRow);
+                  // A file without a listed length borrows the one mpv measured.
+                  const length =
+                    row.durationSec ??
+                    (loaded && mode.duration > row.start ? mode.duration - row.start : 0);
+                  const partial =
+                    current && (loaded || progress)
+                      ? rowProgress({ ...row, durationSec: length }, position)
+                      : 0;
+                  const readers = row.readers;
+                  return (
+                    <li key={row.key}>
+                      <button
+                        type="button"
+                        aria-current={current && loaded ? "true" : undefined}
+                        onClick={() => playRow(row)}
+                        className={`group grid w-full grid-cols-[2.5rem_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-start transition-colors hover:bg-elevated/60 ${current ? "bg-elevated/40" : ""}`}
+                      >
+                        <span className="grid place-items-center text-[13px] tabular-nums text-ink-subtle">
+                          {current && playing ? (
+                            <Volume2 size={16} className="text-ink" aria-hidden="true" />
+                          ) : played ? (
+                            <Check size={16} aria-label={t("audiobooks.played")} />
+                          ) : (
+                            index + 1
+                          )}
+                        </span>
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span
+                            className={`truncate text-[14px] ${played && !current ? "text-ink-muted" : "text-ink"}`}
+                          >
+                            {row.title || t("audiobooks.chapterNumber", { number: index + 1 })}
+                          </span>
+                          {readers.length > 0 && (
+                            <span className="truncate text-[12px] text-ink-subtle">
+                              {readers.join(", ")}
+                            </span>
+                          )}
+                          {partial > 0 && (
+                            <span className="mt-1 block h-1 w-full max-w-[240px] overflow-hidden rounded-full bg-elevated">
+                              <span
+                                className="block h-full rounded-full bg-accent"
+                                style={{ width: `${Math.round(partial * 100)}%` }}
+                              />
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-[12.5px] tabular-nums text-ink-subtle">
+                          {row.durationSec ? clockLabel(row.durationSec) : ""}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+          {readingAlong && book && (
+            <ReadAlongPanel
+              book={book}
+              chapterIndex={Math.max(0, currentIndex)}
+              onClose={() => setReading(false)}
+            />
+          )}
+        </div>
       </div>
     </main>
   );

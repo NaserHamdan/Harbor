@@ -35,6 +35,7 @@ import {
   useBookProgressMap,
   useRememberedAudiobooks,
 } from "./audiobooks/shared";
+import { ListeningStatsCard } from "./audiobooks/stats-card";
 
 const SEARCH_DELAY_MS = 350;
 /** Positions synced from another device are looked up at most this many at a time. */
@@ -173,6 +174,7 @@ export function AudiobooksView() {
   const progress = useBookProgressMap();
   const remembered = useRememberedAudiobooks();
   const resume = useMemo(() => continueListening(progress, remembered), [progress, remembered]);
+  const knownBooks = useMemo(() => [...localBooks, ...remembered], [localBooks, remembered]);
   const missingKey = resume.missing.slice(0, MISSING_LOOKUPS).join("|");
   useEffect(() => {
     if (!missingKey) return;
@@ -302,6 +304,7 @@ export function AudiobooksView() {
                   onOpen={open}
                 />
               )}
+              <ListeningStatsCard books={knownBooks} />
               {folders.length > 0 && (localBooks.length > 0 || local.scannedAt === 0) && (
                 <AudiobookRail
                   title={t("audiobooks.yourBooks")}
