@@ -185,6 +185,8 @@ export default {
   "audiobooks.openNowPlaying": "Şimdi çalıyor ekranını aç",
   "audiobooks.closeNowPlaying": "Şimdi çalıyor ekranını kapat",
   "audiobooks.listening": "Dinleme",
+  "audiobooks.nothingPlaying": "Şu anda çalan bir sesli kitap yok.",
+  "audiobooks.bookmarkSaved": "Yer imi kaydedildi",
   "audiobooks.absSyncHint":
     "Yer imleri ve dinleme süresi de sunucuyla eşitlenir. Seriler ve günlük hedef Harbor'da kalır, çünkü Audiobookshelf'te bunların karşılığı yok.",
 };

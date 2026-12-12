@@ -187,6 +187,8 @@ export default {
   "audiobooks.openNowPlaying": "Abrir reproducción",
   "audiobooks.closeNowPlaying": "Cerrar reproducción",
   "audiobooks.listening": "Escucha",
+  "audiobooks.nothingPlaying": "No se está reproduciendo ningún audiolibro.",
+  "audiobooks.bookmarkSaved": "Marcador guardado",
   "audiobooks.absSyncHint":
     "Los marcadores y el tiempo de escucha también se sincronizan con el servidor. Las rachas y el objetivo diario se quedan en Harbor, porque Audiobookshelf no tiene nada parecido.",
 };

@@ -180,6 +180,8 @@ export default {
   "audiobooks.openNowPlaying": "فتح شاشة التشغيل",
   "audiobooks.closeNowPlaying": "إغلاق شاشة التشغيل",
   "audiobooks.listening": "الاستماع",
+  "audiobooks.nothingPlaying": "لا يتم تشغيل أي كتاب الآن.",
+  "audiobooks.bookmarkSaved": "تم حفظ العلامة",
   "audiobooks.absSyncHint":
     "تتزامن الإشارات المرجعية ووقت الاستماع مع الخادم أيضًا. تبقى سلاسل الأيام والهدف اليومي في Harbor، إذ لا يوجد ما يماثلها في Audiobookshelf.",
 };

@@ -188,6 +188,8 @@ export default {
   "audiobooks.openNowPlaying": "Abrir tocando agora",
   "audiobooks.closeNowPlaying": "Fechar tocando agora",
   "audiobooks.listening": "Audição",
+  "audiobooks.nothingPlaying": "Nenhum audiolivro está tocando agora.",
+  "audiobooks.bookmarkSaved": "Marcador salvo",
   "audiobooks.absSyncHint":
     "Marcadores e tempo de escuta também sincronizam com o servidor. Sequências e a meta diária ficam no Harbor, já que o Audiobookshelf não tem nada parecido.",
 };

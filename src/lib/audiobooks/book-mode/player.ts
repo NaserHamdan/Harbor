@@ -1,5 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
 import { activeProfileId } from "@/lib/active-profile-id";
 import { updateMediaControls } from "@/lib/media-session";
@@ -19,6 +17,7 @@ import {
   previousChapterTarget,
   type ChapterTarget,
 } from "./chapters";
+import { bookEngine, type BookEngineEvent } from "./engine";
 import {
   sleepFadeLevel,
   sleepRemainingSeconds,
@@ -65,14 +64,11 @@ const IDLE: BookModeState = {
   error: null,
 };
 
-type EngineEvent = {
-  event: string;
-  name?: string;
-  data?: unknown;
-  reason?: string;
-  trackId?: string;
-  connectorId?: string | null;
-};
+type EngineEvent = BookEngineEvent;
+
+function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  return bookEngine().invoke<T>(command, args);
+}
 
 let state: BookModeState = IDLE;
 const listeners = new Set<() => void>();
@@ -571,8 +567,8 @@ function wire(): Promise<void> {
     const wasStarting = was === "playing" || was === "resolving";
     if (starting && !wasStarting && getPlayerBarOwner() === "book") yieldToMusic();
   });
-  wired = listen<EngineEvent>("music://event", ({ payload }) => handleBookEngineEvent(payload))
-    .then(() => {})
+  wired = bookEngine()
+    .listen(handleBookEngineEvent)
     .catch((error) => {
       wired = null;
       throw error;

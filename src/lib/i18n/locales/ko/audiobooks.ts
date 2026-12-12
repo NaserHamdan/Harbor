@@ -181,6 +181,8 @@ export default {
   "audiobooks.openNowPlaying": "재생 화면 열기",
   "audiobooks.closeNowPlaying": "재생 화면 닫기",
   "audiobooks.listening": "듣기",
+  "audiobooks.nothingPlaying": "지금 재생 중인 오디오북이 없습니다.",
+  "audiobooks.bookmarkSaved": "북마크를 저장했습니다",
   "audiobooks.absSyncHint":
     "책갈피와 들은 시간도 서버와 동기화됩니다. 연속 기록과 하루 목표는 Audiobookshelf에 해당 기능이 없어 Harbor에만 남습니다.",
 };

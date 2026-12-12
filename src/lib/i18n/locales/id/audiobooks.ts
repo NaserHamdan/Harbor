@@ -189,6 +189,8 @@ export default {
   "audiobooks.openNowPlaying": "Buka yang sedang diputar",
   "audiobooks.closeNowPlaying": "Tutup yang sedang diputar",
   "audiobooks.listening": "Mendengarkan",
+  "audiobooks.nothingPlaying": "Tidak ada buku audio yang sedang diputar.",
+  "audiobooks.bookmarkSaved": "Penanda disimpan",
   "audiobooks.absSyncHint":
     "Penanda dan waktu mendengar juga disinkronkan dengan server. Runtunan dan target harian tetap di Harbor, karena Audiobookshelf tidak punya padanannya.",
 };

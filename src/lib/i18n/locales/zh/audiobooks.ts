@@ -178,6 +178,8 @@ export default {
   "audiobooks.openNowPlaying": "打开正在播放",
   "audiobooks.closeNowPlaying": "关闭正在播放",
   "audiobooks.listening": "收听",
+  "audiobooks.nothingPlaying": "当前没有正在播放的有声书。",
+  "audiobooks.bookmarkSaved": "书签已保存",
   "audiobooks.absSyncHint":
     "书签和收听时长也会与服务器同步。连续天数和每日目标只保留在 Harbor 中，因为 Audiobookshelf 没有对应功能。",
 };

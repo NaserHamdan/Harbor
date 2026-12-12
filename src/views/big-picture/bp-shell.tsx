@@ -36,6 +36,9 @@ import { BpHome } from "./bp-home";
 import {
   BpAddon,
   BpAnime,
+  BpAudiobook,
+  BpAudiobooks,
+  BpBookPlaying,
   BpCollection,
   BpCollectionDetail,
   BpCollections,
@@ -97,6 +100,9 @@ const HINTS: Record<string, BpAction[]> = {
   discover: ["select", "back", "tabs"],
   search: ["type", "phone", "back", "tabs"],
   library: ["select", "back", "tabs"],
+  audiobooks: ["select", "back", "tabs"],
+  audiobook: ["select", "back"],
+  "audiobook-playing": ["select", "back"],
   detail: ["select", "back"],
   person: ["select", "back"],
   collection: ["select", "back"],
@@ -451,6 +457,9 @@ export function BigPictureShell() {
               {route.kind === "discover" && <BpDiscover onSelect={openDetail} />}
               {route.kind === "search" && <BpSearch onSelect={openDetail} />}
               {route.kind === "library" && <BpLibrary onSelect={openDetail} />}
+              {route.kind === "audiobooks" && <BpAudiobooks />}
+              {route.kind === "audiobook" && <BpAudiobook bookId={route.bookId} />}
+              {route.kind === "audiobook-playing" && <BpBookPlaying />}
               {route.kind === "detail" && (
                 <BpDetail metaId={route.metaId} onSelect={openDetail} onSources={openSources} />
               )}

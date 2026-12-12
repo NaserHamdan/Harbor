@@ -117,24 +117,24 @@ function bookPlayer(
   const listening: Array<unknown[]> = [];
   const profile = { id: "p1" };
   let musicReleases = 0;
-  let engineHandler: ((event: { payload: any }) => void) | null = null;
+  let engineHandler: ((payload: any) => void) | null = null;
   const musicListeners = new Set<() => void>();
   const music = { phase: "playing", volume: 0.6 };
   const bar = evaluate("lib/music/bar-owner.ts", {});
   const player = evaluate("lib/audiobooks/book-mode/player.ts", {
-    "@tauri-apps/api/core": {
-      invoke: async (command: string, args?: any) => {
-        calls.push({ command, args });
-        if (command === "music_book_play") return args.speed;
-        if (command === "music_book_chapters") return [];
-        return null;
-      },
-    },
-    "@tauri-apps/api/event": {
-      listen: async (_name: string, handler: (event: { payload: any }) => void) => {
-        engineHandler = handler;
-        return () => {};
-      },
+    "./engine": {
+      bookEngine: () => ({
+        invoke: async (command: string, args?: any) => {
+          calls.push({ command, args });
+          if (command === "music_book_play") return args.speed;
+          if (command === "music_book_chapters") return [];
+          return null;
+        },
+        listen: async (handler: (payload: any) => void) => {
+          engineHandler = handler;
+        },
+        filters: true,
+      }),
     },
     react: { useSyncExternalStore: () => null },
     "@/lib/active-profile-id": { activeProfileId: () => profile.id },
@@ -174,11 +174,9 @@ function bookPlayer(
   });
   const emit = (payload: Record<string, unknown>, chapterId = "s2") =>
     engineHandler?.({
-      payload: {
-        trackId: `audiobook:${book.id}:${chapterId}`,
-        connectorId: "audiobook",
-        ...payload,
-      },
+      trackId: `audiobook:${book.id}:${chapterId}`,
+      connectorId: "audiobook",
+      ...payload,
     });
   const startMusic = () => {
     music.phase = "resolving";
