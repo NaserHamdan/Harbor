@@ -69,6 +69,14 @@ export function localAudiobook(
     coverThumb: cover,
     language: raw.language ?? undefined,
     genres: raw.genres,
+    ...(raw.series?.length
+      ? {
+          series: raw.series.map((entry) => ({
+            name: entry.name,
+            ...(entry.sequence ? { sequence: entry.sequence } : {}),
+          })),
+        }
+      : {}),
     durationSec: raw.durationSec > 0 ? raw.durationSec : undefined,
     chapterCount: raw.chapters.length,
     chapters: raw.chapters.map((chapter, index) => ({

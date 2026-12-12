@@ -22,6 +22,15 @@ import {
   showRecordingBooks,
   subscribeAudiobookPreferences,
 } from "@/lib/audiobooks/preferences";
+import { audiobookServerProvider } from "@/lib/audiobooks/server-providers";
+import { pullServerProgress } from "@/lib/audiobooks/server-sync";
+import { syncAudiobookCollections } from "@/lib/audiobooks/collection-sync";
+import { groupSeries } from "@/lib/audiobooks/series";
+import type {
+  AudiobookServer,
+  AudiobookServerLibrary,
+  AudiobookServerSeries,
+} from "@/lib/audiobooks/servers";
 import { AudiobookPage } from "./audiobooks/book";
 import {
   AudiobookFolders,
@@ -35,6 +44,14 @@ import {
   useBookProgressMap,
   useRememberedAudiobooks,
 } from "./audiobooks/shared";
+import { useAudiobookServers } from "./audiobooks/servers";
+import {
+  ShelfPage,
+  ShelfRail,
+  useAudiobookCollections,
+  type AudiobookShelf,
+} from "./audiobooks/shelves";
+import { ListeningStatsCard } from "./audiobooks/stats-card";
 
 const SEARCH_DELAY_MS = 350;
 /** Positions synced from another device are looked up at most this many at a time. */
@@ -122,20 +139,33 @@ export function AudiobooksView() {
   const showRecording = useShowRecording();
   const folders = useAudiobookFolders();
   const local = useLocalLibrary();
+  const servers = useAudiobookServers();
+  const liveServers = useMemo(() => servers.filter((server) => !server.signedOut), [servers]);
   const [showFolders, setShowFolders] = useSessionState("audiobooks.showFolders", false);
-  const hasSources = enabled || folders.length > 0;
+  const hasSources = enabled || folders.length > 0 || servers.length > 0;
   // The folders panel opens by itself when it has something to report.
   const foldersOpen =
     showFolders ||
+    servers.some((server) => server.signedOut) ||
     !!local.error ||
     local.missingFolders.length > 0 ||
-    (!enabled && local.scannedAt > 0 && local.books.length === 0);
+    (!enabled && servers.length === 0 && local.scannedAt > 0 && local.books.length === 0);
   // Folders are read once a session when the screen first shows; unchanged files come
   // from the native cache, and adding or removing a folder rescans by itself.
   const needsScan = browsing && folders.length > 0 && local.scannedAt === 0 && !local.scanning;
   useEffect(() => {
     if (needsScan) void scanLocalAudiobooks();
   }, [needsScan]);
+  // Positions another device saved on the listener's server, at most every few minutes.
+  const serverKey = liveServers.map((server) => server.id).join("|");
+  useEffect(() => {
+    if (!browsing || !serverKey) return;
+    void pullServerProgress().then((books) => books.forEach((book) => rememberAudiobook(book)));
+    void syncAudiobookCollections();
+  }, [browsing, serverKey]);
+  const [shelf, setShelf] = useSessionState<AudiobookShelf | null>("audiobooks.shelf", null);
+  const closeShelf = useCallback(() => setShelf(null), [setShelf]);
+  const collections = useAudiobookCollections();
   const [query, setQuery] = useSessionState("audiobooks.query", "");
   const [term, setTerm] = useState(query.trim());
   useEffect(() => {
@@ -144,6 +174,7 @@ export function AudiobooksView() {
   }, [query]);
 
   const localBooks = useMemo(() => local.books.map(audiobookSummary), [local.books]);
+  const localSeries = useMemo(() => groupSeries(localBooks), [localBooks]);
   const localMatches = useMemo(
     () => (term ? searchLocalAudiobooks(local.books, term).map(audiobookSummary) : []),
     [local.books, term],
@@ -173,6 +204,7 @@ export function AudiobooksView() {
   const progress = useBookProgressMap();
   const remembered = useRememberedAudiobooks();
   const resume = useMemo(() => continueListening(progress, remembered), [progress, remembered]);
+  const knownBooks = useMemo(() => [...localBooks, ...remembered], [localBooks, remembered]);
   const missingKey = resume.missing.slice(0, MISSING_LOOKUPS).join("|");
   useEffect(() => {
     if (!missingKey) return;
@@ -188,6 +220,14 @@ export function AudiobooksView() {
       openAudiobook(book.id);
     },
     [openAudiobook],
+  );
+  // From a book page, a series opens as a page of its own above it, so Back returns there.
+  const openShelf = useCallback(
+    (next: AudiobookShelf) => {
+      setShelf(next);
+      if (audiobookId) openAudiobook();
+    },
+    [audiobookId, openAudiobook, setShelf],
   );
 
   return (
@@ -245,7 +285,9 @@ export function AudiobooksView() {
             )}
           </header>
 
-          {hasSources && foldersOpen && <AudiobookFolders folders={folders} />}
+          {(hasSources || showFolders) && foldersOpen && (
+            <AudiobookFolders folders={folders} servers={servers} />
+          )}
 
           {!hasSources ? (
             <section className="flex flex-col items-start gap-3 rounded-2xl border border-edge-soft bg-elevated/40 px-6 py-5">
@@ -265,6 +307,13 @@ export function AudiobooksView() {
                 >
                   {t("audiobooks.addFolder")}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setShowFolders(true)}
+                  className="rounded-lg border border-edge-soft bg-elevated/40 px-4 py-2 text-[13px] text-ink transition-colors hover:bg-elevated/70"
+                >
+                  {t("audiobooks.serverAdd")}
+                </button>
               </div>
             </section>
           ) : term ? (
@@ -272,6 +321,9 @@ export function AudiobooksView() {
               {localMatches.length > 0 && (
                 <BookGrid title={t("audiobooks.yourBooks")} books={localMatches} onOpen={open} />
               )}
+              {liveServers.map((server) => (
+                <ServerSearch key={server.id} server={server} term={term} onOpen={open} />
+              ))}
               {enabled ? (
                 <SearchResults
                   term={term}
@@ -282,6 +334,7 @@ export function AudiobooksView() {
                 />
               ) : (
                 localMatches.length === 0 &&
+                liveServers.length === 0 &&
                 !local.scanning && (
                   <p className="py-10 text-center text-[14px] text-ink-muted">
                     {t("audiobooks.noResults")}
@@ -302,6 +355,19 @@ export function AudiobooksView() {
                   onOpen={open}
                 />
               )}
+              {collections.length > 0 && (
+                <ShelfRail
+                  title={t("audiobooks.collections")}
+                  scrollKey="audiobooks:collections"
+                  shelves={collections.map((collection) => ({
+                    key: collection.id,
+                    name: collection.name,
+                    books: collection.books,
+                  }))}
+                  onOpen={(id) => setShelf({ kind: "collection", id })}
+                />
+              )}
+              <ListeningStatsCard books={knownBooks} />
               {folders.length > 0 && (localBooks.length > 0 || local.scannedAt === 0) && (
                 <AudiobookRail
                   title={t("audiobooks.yourBooks")}
@@ -314,6 +380,29 @@ export function AudiobooksView() {
                   onOpen={open}
                 />
               )}
+              {localSeries.length > 0 && (
+                <ShelfRail
+                  title={t("audiobooks.seriesInFolders")}
+                  scrollKey="audiobooks:local-series"
+                  shelves={localSeries.map((entry) => ({
+                    key: entry.key,
+                    name: entry.name,
+                    books: entry.books.map((item) => item.book),
+                  }))}
+                  onOpen={(key) => {
+                    const found = localSeries.find((entry) => entry.key === key);
+                    if (found) setShelf({ kind: "series", name: found.name });
+                  }}
+                />
+              )}
+              {liveServers.map((server) => (
+                <ServerLibraries
+                  key={server.id}
+                  server={server}
+                  onOpen={open}
+                  onOpenShelf={setShelf}
+                />
+              ))}
               {!enabled ? null : latest.state?.error && latest.state.items.length === 0 ? (
                 <LoadError onRetry={latest.retry} />
               ) : (
@@ -330,7 +419,31 @@ export function AudiobooksView() {
           )}
         </div>
       </main>
-      {audiobookId && <AudiobookPage key={audiobookId} bookId={audiobookId} />}
+      {shelf && (
+        <main
+          data-audiobooks-page
+          hidden={!!audiobookId}
+          className="flex-1 overflow-y-auto overflow-x-hidden bg-canvas pb-20"
+        >
+          <div className="flex w-full flex-col gap-9 px-12 pt-24">
+            <ShelfPage
+              shelf={shelf}
+              folderBooks={localBooks}
+              active={!audiobookId && browsing}
+              onClose={closeShelf}
+              onOpenBook={open}
+            />
+          </div>
+        </main>
+      )}
+      {audiobookId && (
+        <AudiobookPage
+          key={audiobookId}
+          bookId={audiobookId}
+          onOpenShelf={openShelf}
+          onOpenBook={open}
+        />
+      )}
     </>
   );
 }
@@ -356,11 +469,11 @@ function BookGrid({
   );
 }
 
-function LoadError({ onRetry }: { onRetry: () => void }) {
+function LoadError({ onRetry, message }: { onRetry: () => void; message?: string }) {
   const t = useT();
   return (
     <div className="flex flex-col items-center gap-3 py-10 text-center">
-      <p className="text-[14px] text-ink-muted">{t("audiobooks.loadError")}</p>
+      <p className="text-[14px] text-ink-muted">{message ?? t("audiobooks.loadError")}</p>
       <button
         type="button"
         onClick={onRetry}
@@ -432,5 +545,216 @@ function SearchResults({
         </div>
       )}
     </section>
+  );
+}
+
+function ServerLibraries({
+  server,
+  onOpen,
+  onOpenShelf,
+}: {
+  server: AudiobookServer;
+  onOpen: (book: AudiobookSummary) => void;
+  onOpenShelf: (shelf: AudiobookShelf) => void;
+}) {
+  const t = useT();
+  const [libraries, setLibraries] = useState<AudiobookServerLibrary[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setFailed(false);
+    audiobookServerProvider(server.kind)
+      .libraries(server)
+      .then((list) => live && setLibraries(list))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+    // The server object changes identity on every store write; its id and origin do not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [server.id, server.origin, attempt]);
+  if (failed)
+    return (
+      <LoadError
+        message={t("audiobooks.serverLoadError", { name: server.name })}
+        onRetry={() => setAttempt((value) => value + 1)}
+      />
+    );
+  if (!libraries)
+    return (
+      <AudiobookRail
+        title={server.name}
+        scrollKey={`audiobooks:${server.id}`}
+        items={null}
+        onOpen={onOpen}
+      />
+    );
+  return (
+    <>
+      {libraries.map((library) => (
+        <ServerLibraryRail
+          key={library.id}
+          server={server}
+          library={library}
+          title={libraries.length === 1 ? server.name : library.name || server.name}
+          onOpen={onOpen}
+        />
+      ))}
+      {libraries.map((library) => (
+        <ServerSeriesRail
+          key={`series:${library.id}`}
+          server={server}
+          library={library}
+          title={t("audiobooks.seriesOn", {
+            name: libraries.length === 1 ? server.name : library.name || server.name,
+          })}
+          onOpenShelf={onOpenShelf}
+        />
+      ))}
+    </>
+  );
+}
+
+function ServerLibraryRail({
+  server,
+  library,
+  title,
+  onOpen,
+}: {
+  server: AudiobookServer;
+  library: AudiobookServerLibrary;
+  title: string;
+  onOpen: (book: AudiobookSummary) => void;
+}) {
+  const t = useT();
+  const loader = useMemo(
+    () => (offset: number, signal: AbortSignal) =>
+      audiobookServerProvider(server.kind)
+        .libraryPage(server, library.id, offset, signal)
+        .then((books) => books.map(audiobookSummary)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [server.id, server.origin, library.id],
+  );
+  const paged = usePagedBooks(loader);
+  if (paged.state?.error && paged.state.items.length === 0)
+    return (
+      <LoadError
+        message={t("audiobooks.serverLoadError", { name: server.name })}
+        onRetry={paged.retry}
+      />
+    );
+  if (paged.state?.done && paged.state.items.length === 0) return null;
+  return (
+    <AudiobookRail
+      title={title}
+      subtitle={t("audiobooks.absNewest")}
+      scrollKey={`audiobooks:${server.id}:${library.id}`}
+      items={paged.state ? paged.state.items.map((book) => ({ book })) : null}
+      onOpen={onOpen}
+      onEndReached={paged.more}
+    />
+  );
+}
+
+function ServerSeriesRail({
+  server,
+  library,
+  title,
+  onOpenShelf,
+}: {
+  server: AudiobookServer;
+  library: AudiobookServerLibrary;
+  title: string;
+  onOpenShelf: (shelf: AudiobookShelf) => void;
+}) {
+  const [series, setSeries] = useState<AudiobookServerSeries[] | null>(null);
+  const [done, setDone] = useState(false);
+  const loading = useRef(false);
+  const page = useCallback(
+    (offset: number) => {
+      const load = audiobookServerProvider(server.kind).seriesPage;
+      if (!load || loading.current) return;
+      loading.current = true;
+      load(server, library.id, offset)
+        .then((found) => {
+          setSeries((current) => {
+            const seen = new Set((current ?? []).map((entry) => entry.id));
+            return [...(current ?? []), ...found.filter((entry) => !seen.has(entry.id))];
+          });
+          if (found.length < LIBRIVOX_PAGE_SIZE) setDone(true);
+        })
+        .catch(() => {
+          setSeries((current) => current ?? []);
+          setDone(true);
+        })
+        .finally(() => {
+          loading.current = false;
+        });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [server.id, server.origin, library.id],
+  );
+  useEffect(() => {
+    setSeries(null);
+    setDone(false);
+    page(0);
+  }, [page]);
+  if (series !== null && series.length === 0) return null;
+  return (
+    <ShelfRail
+      title={title}
+      scrollKey={`audiobooks:${server.id}:${library.id}:series`}
+      shelves={
+        series
+          ? series.map((entry) => ({ key: entry.id, name: entry.name, books: entry.books }))
+          : null
+      }
+      onOpen={(id) => {
+        const found = series?.find((entry) => entry.id === id);
+        if (found)
+          onOpenShelf({
+            kind: "series",
+            name: found.name,
+            server: { serverId: server.id, libraryId: library.id, seriesId: found.id },
+          });
+      }}
+      onEndReached={done || !series ? undefined : () => page(series.length)}
+    />
+  );
+}
+
+function ServerSearch({
+  server,
+  term,
+  onOpen,
+}: {
+  server: AudiobookServer;
+  term: string;
+  onOpen: (book: AudiobookSummary) => void;
+}) {
+  const t = useT();
+  const [books, setBooks] = useState<AudiobookSummary[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    setBooks(null);
+    const abort = new AbortController();
+    audiobookServerProvider(server.kind)
+      .search(server, term, abort.signal)
+      .then((found) => live && setBooks(found.map(audiobookSummary)))
+      .catch(() => live && setBooks([]));
+    return () => {
+      live = false;
+      abort.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [server.id, server.origin, term]);
+  if (!books || books.length === 0) return null;
+  return (
+    <BookGrid
+      title={t("audiobooks.onServer", { name: server.name })}
+      books={books}
+      onOpen={onOpen}
+    />
   );
 }

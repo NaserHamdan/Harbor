@@ -13,6 +13,9 @@ export type BigPictureRoute =
   | { kind: "discover" }
   | { kind: "search" }
   | { kind: "library" }
+  | { kind: "audiobooks" }
+  | { kind: "audiobook"; bookId: string }
+  | { kind: "audiobook-playing" }
   | { kind: "detail"; metaId: string }
   | { kind: "person"; personId: number; name: string }
   | { kind: "collection"; collectionId: number; name: string; image: string | null }
@@ -99,6 +102,7 @@ export type BigPictureTabKind =
   | "sports"
   | "search"
   | "library"
+  | "audiobooks"
   | "collections"
   | "settings";
 
@@ -120,6 +124,7 @@ export function routeKey(route: BigPictureRoute): string {
   if (route.kind === "tmdb-collection") return `tmdb-collection:${route.collectionId}`;
   if (route.kind === "service") return `service:${route.service}`;
   if (route.kind === "addon") return `addon:${route.base}`;
+  if (route.kind === "audiobook") return `audiobook:${route.bookId}`;
   if (route.kind === "sports-event") return `sports-event:${route.game.id}`;
   return route.kind;
 }

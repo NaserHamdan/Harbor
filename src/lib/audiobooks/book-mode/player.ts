@@ -1,5 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
 import { activeProfileId } from "@/lib/active-profile-id";
 import { updateMediaControls } from "@/lib/media-session";
@@ -8,6 +6,7 @@ import { getMusicState, releaseMusicEngine, subscribeMusic } from "@/lib/music/p
 import { bookPercent, isBookFinished, readBookProgress, resumePoint } from "../progress";
 import { saveBookProgress } from "../progress-sync";
 import { audiobookSwitch, smartRewindSeconds } from "../preferences";
+import { breakListening, noteListening } from "../stats";
 import {
   AUDIOBOOK_CONNECTOR,
   chapterList,
@@ -18,6 +17,7 @@ import {
   previousChapterTarget,
   type ChapterTarget,
 } from "./chapters";
+import { bookEngine, type BookEngineEvent } from "./engine";
 import {
   sleepFadeLevel,
   sleepRemainingSeconds,
@@ -64,14 +64,11 @@ const IDLE: BookModeState = {
   error: null,
 };
 
-type EngineEvent = {
-  event: string;
-  name?: string;
-  data?: unknown;
-  reason?: string;
-  trackId?: string;
-  connectorId?: string | null;
-};
+type EngineEvent = BookEngineEvent;
+
+function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  return bookEngine().invoke<T>(command, args);
+}
 
 let state: BookModeState = IDLE;
 const listeners = new Set<() => void>();
@@ -180,6 +177,7 @@ async function startChapter(index: number, offset: number): Promise<void> {
   const chapter = book ? chapterList(book)[index] : null;
   if (!book || !chapter) return;
   const token = ++request;
+  breakListening();
   await wire();
   if (token !== request) return;
   setPlayerBarOwner("book");
@@ -253,6 +251,7 @@ export function seekBook(position: number): void {
   const limit = state.duration > 0 ? state.duration : Infinity;
   const target = Math.min(Math.max(0, position), limit);
   publish({ position: target, finished: false });
+  breakListening();
   if (primed) void invoke("music_engine_seek", { position: target }).catch(() => {});
   else pendingSeek = target;
 }
@@ -345,6 +344,7 @@ function restoreVolume(): void {
 }
 
 function stopForSleep(): void {
+  breakListening();
   void invoke("music_engine_pause", { paused: true })
     .catch(() => {})
     .finally(() => restoreVolume());
@@ -383,6 +383,7 @@ function tickSleep(): void {
 }
 
 function onChapterEnd(): void {
+  breakListening();
   if (state.sleep?.kind === "chapter") {
     saveProgress(true);
     stopForSleep();
@@ -416,15 +417,19 @@ export function handleBookEngineEvent(payload: EngineEvent): void {
   if (payload.event === "property-change") {
     const data = payload.data;
     if (payload.name === "time-pos" && typeof data === "number") {
+      const bookId = state.book.id;
       publish({ position: data });
-      if (state.phase === "playing" && Date.now() - lastSavedAt >= PROGRESS_SAVE_INTERVAL_MS)
-        saveProgress(false);
+      if (state.phase === "playing") {
+        noteListening(bookProfile, bookId, data, state.speed);
+        if (Date.now() - lastSavedAt >= PROGRESS_SAVE_INTERVAL_MS) saveProgress(false);
+      }
     } else if (payload.name === "duration" && typeof data === "number" && data > 0) {
       publish({ duration: data });
     } else if (payload.name === "pause" && typeof data === "boolean") {
       if (state.phase === "error" || state.phase === "idle") return;
       publish({ phase: data ? "paused" : "playing" });
       if (data) {
+        breakListening();
         pausedAt = Date.now();
         saveProgress(true);
       }
@@ -463,6 +468,7 @@ export function handleBookEngineEvent(payload: EngineEvent): void {
 /** Music started while the book held the bar: the book steps aside, keeping its place. */
 function yieldToMusic(): void {
   saveProgress(true);
+  breakListening();
   request += 1;
   primed = false;
   pendingSeek = null;
@@ -477,6 +483,7 @@ function yieldToMusic(): void {
 export async function closeBook(): Promise<void> {
   if (!state.book) return;
   saveProgress(true);
+  breakListening();
   request += 1;
   if (sleepTicker) clearInterval(sleepTicker);
   sleepTicker = null;
@@ -548,10 +555,12 @@ function wire(): Promise<void> {
   if (wired) return wired;
   registerBookTransport({ key: bookKey, publish: () => publishMediaSession(true) });
   // Another profile never inherits the loaded book or writes into its progress.
-  if (typeof window !== "undefined")
+  if (typeof window !== "undefined") {
     window.addEventListener("harbor:active-profile-changed", () => {
       if (state.book && activeProfileId() !== bookProfile) void closeBook();
     });
+    window.addEventListener("pagehide", () => breakListening());
+  }
   let musicPhase = getMusicState().phase;
   subscribeMusic(() => {
     const phase = getMusicState().phase;
@@ -561,8 +570,8 @@ function wire(): Promise<void> {
     const wasStarting = was === "playing" || was === "resolving";
     if (starting && !wasStarting && getPlayerBarOwner() === "book") yieldToMusic();
   });
-  wired = listen<EngineEvent>("music://event", ({ payload }) => handleBookEngineEvent(payload))
-    .then(() => {})
+  wired = bookEngine()
+    .listen(handleBookEngineEvent)
     .catch((error) => {
       wired = null;
       throw error;

@@ -190,7 +190,12 @@ export function buildBpFacts(meta: BpFactsInput, detail: BpFactsDetail): string[
 export function bpActiveTab<T extends string>(stack: readonly string[], tabs: readonly T[]): T {
   const fallback = tabs[0] ?? ("home" as T);
   for (let i = stack.length - 1; i >= 0; i -= 1) {
-    const kind = stack[i] === "tmdb-collection" ? "collections" : stack[i];
+    const kind =
+      stack[i] === "tmdb-collection"
+        ? "collections"
+        : stack[i] === "audiobook" || stack[i] === "audiobook-playing"
+          ? "audiobooks"
+          : stack[i];
     const hit = tabs.find((t) => t === kind);
     if (hit) return hit;
   }
