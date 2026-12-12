@@ -1,8 +1,7 @@
 export default {
   "nav.audiobooks": "Audiolivros",
   "audiobooks.title": "Audiolivros",
-  "audiobooks.subtitle":
-    "Audiolivros gratuitos de domínio público do LibriVox, lidos por voluntários.",
+  "audiobooks.subtitle": "Audiolivros gratuitos do LibriVox e os livros das suas pastas.",
   "audiobooks.search": "Pesquisar títulos e autores",
   "audiobooks.continue": "Continuar ouvindo",
   "audiobooks.newest": "Novidades no LibriVox",
@@ -12,7 +11,8 @@ export default {
   "audiobooks.noResults": "Nenhum audiolivro corresponde a essa pesquisa.",
   "audiobooks.loadError": "Não foi possível acessar o LibriVox. Tente novamente em instantes.",
   "audiobooks.retry": "Tentar novamente",
-  "audiobooks.noSources": "O LibriVox está desativado, então não há nada para explorar.",
+  "audiobooks.noSources":
+    "Ative o LibriVox ou adicione uma pasta com seus audiolivros para começar a ouvir.",
   "audiobooks.addLibriVox": "Ativar o LibriVox",
   "audiobooks.hoursMinutes": "{hours} h {minutes} min",
   "audiobooks.minutes": "{minutes} min",
@@ -43,4 +43,18 @@ export default {
   "audiobooks.sleepOff": "Desligado",
   "audiobooks.sleepEndOfChapter": "Fim do capítulo",
   "audiobooks.close": "Parar e fechar",
+  "audiobooks.yourBooks": "Das suas pastas",
+  "audiobooks.folders": "Suas pastas",
+  "audiobooks.foldersHint":
+    "O Harbor lê livros em M4B, MP3, M4A, Opus, Ogg e FLAC. Deixe cada livro em sua própria pasta; um arquivo M4B é um livro sozinho.",
+  "audiobooks.addFolder": "Adicionar pasta",
+  "audiobooks.removeFolder": "Remover {name}",
+  "audiobooks.rescan": "Verificar de novo",
+  "audiobooks.scanning": "Lendo suas pastas…",
+  "audiobooks.folderMissing": "Não encontrada. A unidade está conectada?",
+  "audiobooks.unreadable": "Arquivos que não puderam ser lidos: {count}",
+  "audiobooks.truncated":
+    "Uma pasta tem mais de 20.000 arquivos de áudio, então só parte dela foi lida.",
+  "audiobooks.scanError": "Não foi possível ler suas pastas: {error}",
+  "audiobooks.noFolderBooks": "Nenhum audiolivro foi encontrado nas suas pastas.",
 };

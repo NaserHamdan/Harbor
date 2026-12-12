@@ -1,8 +1,7 @@
 export default {
   "nav.audiobooks": "Audiolibros",
   "audiobooks.title": "Audiolibros",
-  "audiobooks.subtitle":
-    "Audiolibros gratuitos de dominio público de LibriVox, leídos por voluntarios.",
+  "audiobooks.subtitle": "Audiolibros gratuitos de LibriVox y los libros de tus propias carpetas.",
   "audiobooks.search": "Buscar títulos y autores",
   "audiobooks.continue": "Seguir escuchando",
   "audiobooks.newest": "Novedades en LibriVox",
@@ -11,7 +10,8 @@ export default {
   "audiobooks.noResults": "Ningún audiolibro coincide con esa búsqueda.",
   "audiobooks.loadError": "No se pudo conectar con LibriVox. Inténtalo de nuevo en un momento.",
   "audiobooks.retry": "Reintentar",
-  "audiobooks.noSources": "LibriVox está desactivado, así que no hay nada que explorar.",
+  "audiobooks.noSources":
+    "Activa LibriVox o añade una carpeta con tus audiolibros para empezar a escuchar.",
   "audiobooks.addLibriVox": "Activar LibriVox",
   "audiobooks.hoursMinutes": "{hours} h {minutes} min",
   "audiobooks.minutes": "{minutes} min",
@@ -42,4 +42,18 @@ export default {
   "audiobooks.sleepOff": "Desactivado",
   "audiobooks.sleepEndOfChapter": "Final del capítulo",
   "audiobooks.close": "Detener y cerrar",
+  "audiobooks.yourBooks": "De tus carpetas",
+  "audiobooks.folders": "Tus carpetas",
+  "audiobooks.foldersHint":
+    "Harbor lee libros en M4B, MP3, M4A, Opus, Ogg y FLAC. Pon cada libro en su propia carpeta; un archivo M4B es un libro por sí solo.",
+  "audiobooks.addFolder": "Añadir carpeta",
+  "audiobooks.removeFolder": "Quitar {name}",
+  "audiobooks.rescan": "Volver a buscar",
+  "audiobooks.scanning": "Leyendo tus carpetas…",
+  "audiobooks.folderMissing": "No encontrada. ¿Está conectada la unidad?",
+  "audiobooks.unreadable": "Archivos que no se pudieron leer: {count}",
+  "audiobooks.truncated":
+    "Una carpeta tiene más de 20.000 archivos de audio, así que solo se leyó una parte.",
+  "audiobooks.scanError": "No se pudieron leer tus carpetas: {error}",
+  "audiobooks.noFolderBooks": "No se encontraron audiolibros en tus carpetas.",
 };

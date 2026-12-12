@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Loader2, Search } from "lucide-react";
+import { FolderOpen, Loader2, Search } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useScrollMemory, useView } from "@/lib/view";
 import { useSessionState } from "@/lib/session-state";
@@ -16,7 +16,14 @@ import {
   hasAudiobookLibriVox,
   subscribeAudiobookSources,
 } from "@/lib/audiobooks/sources";
+import { scanLocalAudiobooks, searchLocalAudiobooks } from "@/lib/audiobooks/local";
 import { AudiobookPage } from "./audiobooks/book";
+import {
+  AudiobookFolders,
+  pickAudiobookFolder,
+  useAudiobookFolders,
+  useLocalLibrary,
+} from "./audiobooks/folders";
 import {
   AudiobookCard,
   AudiobookRail,
@@ -101,12 +108,34 @@ export function AudiobooksView() {
   const scrollRef = useRef<HTMLElement | null>(null);
   useScrollMemory("audiobooks", scrollRef, !audiobookId);
   const enabled = useLibriVoxEnabled();
+  const folders = useAudiobookFolders();
+  const local = useLocalLibrary();
+  const [showFolders, setShowFolders] = useSessionState("audiobooks.showFolders", false);
+  const hasSources = enabled || folders.length > 0;
+  // The folders panel opens by itself when it has something to report.
+  const foldersOpen =
+    showFolders ||
+    !!local.error ||
+    local.missingFolders.length > 0 ||
+    (!enabled && local.scannedAt > 0 && local.books.length === 0);
+  // Folders are read once a session when the screen first shows; unchanged files come
+  // from the native cache, and adding or removing a folder rescans by itself.
+  const needsScan = browsing && folders.length > 0 && local.scannedAt === 0 && !local.scanning;
+  useEffect(() => {
+    if (needsScan) void scanLocalAudiobooks();
+  }, [needsScan]);
   const [query, setQuery] = useSessionState("audiobooks.query", "");
   const [term, setTerm] = useState(query.trim());
   useEffect(() => {
     const timer = window.setTimeout(() => setTerm(query.trim()), SEARCH_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [query]);
+
+  const localBooks = useMemo(() => local.books.map(audiobookSummary), [local.books]);
+  const localMatches = useMemo(
+    () => (term ? searchLocalAudiobooks(local.books, term).map(audiobookSummary) : []),
+    [local.books, term],
+  );
 
   const latestLoader = useMemo(
     () =>
@@ -163,34 +192,71 @@ export function AudiobooksView() {
               </h1>
               <p className="text-[13.5px] text-ink-subtle">{t("audiobooks.subtitle")}</p>
             </div>
-            {enabled && (
-              <label className="flex h-12 w-full max-w-sm items-center gap-3 rounded-2xl border border-edge-soft bg-elevated/45 px-4 text-ink-muted focus-within:border-edge focus-within:bg-elevated/70">
-                <Search size={18} aria-hidden="true" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={t("audiobooks.search")}
-                  aria-label={t("audiobooks.search")}
-                  className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-subtle"
-                />
-              </label>
+            {hasSources && (
+              <div className="flex w-full max-w-md items-center gap-2">
+                <label className="flex h-12 w-full max-w-sm items-center gap-3 rounded-2xl border border-edge-soft bg-elevated/45 px-4 text-ink-muted focus-within:border-edge focus-within:bg-elevated/70">
+                  <Search size={18} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={t("audiobooks.search")}
+                    aria-label={t("audiobooks.search")}
+                    className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-subtle"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowFolders((open) => !open)}
+                  aria-expanded={foldersOpen}
+                  aria-label={t("audiobooks.folders")}
+                  title={t("audiobooks.folders")}
+                  className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-edge-soft transition-colors hover:bg-elevated/70 ${foldersOpen ? "bg-elevated/70 text-ink" : "bg-elevated/45 text-ink-muted"}`}
+                >
+                  <FolderOpen size={18} aria-hidden="true" />
+                </button>
+              </div>
             )}
           </header>
 
-          {!enabled ? (
+          {hasSources && foldersOpen && <AudiobookFolders folders={folders} />}
+
+          {!hasSources ? (
             <section className="flex flex-col items-start gap-3 rounded-2xl border border-edge-soft bg-elevated/40 px-6 py-5">
               <p className="text-[14px] text-ink">{t("audiobooks.noSources")}</p>
-              <button
-                type="button"
-                onClick={() => addAudiobookLibriVox()}
-                className="rounded-lg bg-ink px-4 py-2 text-[13px] font-semibold text-canvas"
-              >
-                {t("audiobooks.addLibriVox")}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => addAudiobookLibriVox()}
+                  className="rounded-lg bg-ink px-4 py-2 text-[13px] font-semibold text-canvas"
+                >
+                  {t("audiobooks.addLibriVox")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void pickAudiobookFolder().catch(() => {})}
+                  className="rounded-lg border border-edge-soft bg-elevated/40 px-4 py-2 text-[13px] text-ink transition-colors hover:bg-elevated/70"
+                >
+                  {t("audiobooks.addFolder")}
+                </button>
+              </div>
             </section>
           ) : term ? (
-            <SearchResults term={term} paged={results} onOpen={open} active={browsing} />
+            <>
+              {localMatches.length > 0 && (
+                <BookGrid title={t("audiobooks.yourBooks")} books={localMatches} onOpen={open} />
+              )}
+              {enabled ? (
+                <SearchResults term={term} paged={results} onOpen={open} active={browsing} />
+              ) : (
+                localMatches.length === 0 &&
+                !local.scanning && (
+                  <p className="py-10 text-center text-[14px] text-ink-muted">
+                    {t("audiobooks.noResults")}
+                  </p>
+                )
+              )}
+            </>
           ) : (
             <>
               {resume.entries.length > 0 && (
@@ -204,7 +270,19 @@ export function AudiobooksView() {
                   onOpen={open}
                 />
               )}
-              {latest.state?.error && latest.state.items.length === 0 ? (
+              {folders.length > 0 && (localBooks.length > 0 || local.scannedAt === 0) && (
+                <AudiobookRail
+                  title={t("audiobooks.yourBooks")}
+                  scrollKey="audiobooks:local"
+                  items={
+                    localBooks.length === 0 && (local.scanning || local.scannedAt === 0)
+                      ? null
+                      : localBooks.map((book) => ({ book }))
+                  }
+                  onOpen={open}
+                />
+              )}
+              {!enabled ? null : latest.state?.error && latest.state.items.length === 0 ? (
                 <LoadError onRetry={latest.retry} />
               ) : (
                 <AudiobookRail
@@ -222,6 +300,27 @@ export function AudiobooksView() {
       </main>
       {audiobookId && <AudiobookPage key={audiobookId} bookId={audiobookId} />}
     </>
+  );
+}
+
+function BookGrid({
+  title,
+  books,
+  onOpen,
+}: {
+  title: string;
+  books: AudiobookSummary[];
+  onOpen: (book: AudiobookSummary) => void;
+}) {
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-[20px] font-semibold tracking-tight text-ink">{title}</h2>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(156px,1fr))] gap-x-4 gap-y-7">
+        {books.map((book) => (
+          <AudiobookCard key={book.id} book={book} onOpen={onOpen} />
+        ))}
+      </div>
+    </section>
   );
 }
 

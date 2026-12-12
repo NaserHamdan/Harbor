@@ -1,8 +1,7 @@
 export default {
   "nav.audiobooks": "Audiobooki",
   "audiobooks.title": "Audiobooki",
-  "audiobooks.subtitle":
-    "Darmowe audiobooki z domeny publicznej z LibriVox, czytane przez wolontariuszy.",
+  "audiobooks.subtitle": "Darmowe audiobooki z LibriVox i książki z Twoich folderów.",
   "audiobooks.search": "Szukaj tytułów i autorów",
   "audiobooks.continue": "Słuchaj dalej",
   "audiobooks.newest": "Nowości w LibriVox",
@@ -12,7 +11,8 @@ export default {
   "audiobooks.noResults": "Żaden audiobook nie pasuje do wyszukiwania.",
   "audiobooks.loadError": "Nie udało się połączyć z LibriVox. Spróbuj ponownie za chwilę.",
   "audiobooks.retry": "Spróbuj ponownie",
-  "audiobooks.noSources": "LibriVox jest wyłączony, więc nie ma czego przeglądać.",
+  "audiobooks.noSources":
+    "Włącz LibriVox lub dodaj folder z własnymi audiobookami, aby zacząć słuchać.",
   "audiobooks.addLibriVox": "Włącz LibriVox",
   "audiobooks.hoursMinutes": "{hours} godz. {minutes} min",
   "audiobooks.minutes": "{minutes} min",
@@ -43,4 +43,18 @@ export default {
   "audiobooks.sleepOff": "Wyłączony",
   "audiobooks.sleepEndOfChapter": "Koniec rozdziału",
   "audiobooks.close": "Zatrzymaj i zamknij",
+  "audiobooks.yourBooks": "Z Twoich folderów",
+  "audiobooks.folders": "Twoje foldery",
+  "audiobooks.foldersHint":
+    "Harbor czyta książki M4B, MP3, M4A, Opus, Ogg i FLAC. Każdą książkę trzymaj w osobnym folderze; plik M4B to osobna książka.",
+  "audiobooks.addFolder": "Dodaj folder",
+  "audiobooks.removeFolder": "Usuń {name}",
+  "audiobooks.rescan": "Skanuj ponownie",
+  "audiobooks.scanning": "Czytanie folderów…",
+  "audiobooks.folderMissing": "Nie znaleziono. Czy dysk jest podłączony?",
+  "audiobooks.unreadable": "Pliki, których nie udało się odczytać: {count}",
+  "audiobooks.truncated":
+    "Folder zawiera ponad 20 000 plików audio, więc odczytano tylko jego część.",
+  "audiobooks.scanError": "Nie udało się odczytać folderów: {error}",
+  "audiobooks.noFolderBooks": "W Twoich folderach nie znaleziono audiobooków.",
 };

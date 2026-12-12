@@ -100,6 +100,8 @@ mod dvr;
 #[cfg(desktop)]
 mod audio_align;
 #[cfg(desktop)]
+mod audiobooks;
+#[cfg(desktop)]
 mod external_audio;
 #[cfg(desktop)]
 mod external_player;
@@ -2102,6 +2104,7 @@ pub fn run() {
             music::music_book_play,
             music::music_book_speed,
             music::music_book_chapters,
+            audiobooks::local::audiobooks_local_scan,
             #[cfg(feature = "music")]
             music::music_deck_loop,
             #[cfg(feature = "music")]

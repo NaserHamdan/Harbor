@@ -1,7 +1,7 @@
 export default {
   "nav.audiobooks": "Audiolibri",
   "audiobooks.title": "Audiolibri",
-  "audiobooks.subtitle": "Audiolibri gratuiti di pubblico dominio da LibriVox, letti da volontari.",
+  "audiobooks.subtitle": "Audiolibri gratuiti di LibriVox e i libri nelle tue cartelle.",
   "audiobooks.search": "Cerca titoli e autori",
   "audiobooks.continue": "Continua ad ascoltare",
   "audiobooks.newest": "Novità su LibriVox",
@@ -10,7 +10,8 @@ export default {
   "audiobooks.noResults": "Nessun audiolibro corrisponde alla ricerca.",
   "audiobooks.loadError": "Impossibile raggiungere LibriVox. Riprova tra poco.",
   "audiobooks.retry": "Riprova",
-  "audiobooks.noSources": "LibriVox è disattivato, quindi non c’è nulla da esplorare.",
+  "audiobooks.noSources":
+    "Attiva LibriVox o aggiungi una cartella con i tuoi audiolibri per iniziare ad ascoltare.",
   "audiobooks.addLibriVox": "Attiva LibriVox",
   "audiobooks.hoursMinutes": "{hours} h {minutes} min",
   "audiobooks.minutes": "{minutes} min",
@@ -41,4 +42,18 @@ export default {
   "audiobooks.sleepOff": "Disattivato",
   "audiobooks.sleepEndOfChapter": "Fine del capitolo",
   "audiobooks.close": "Interrompi e chiudi",
+  "audiobooks.yourBooks": "Dalle tue cartelle",
+  "audiobooks.folders": "Le tue cartelle",
+  "audiobooks.foldersHint":
+    "Harbor legge libri in M4B, MP3, M4A, Opus, Ogg e FLAC. Metti ogni libro in una cartella a sé; un file M4B è un libro da solo.",
+  "audiobooks.addFolder": "Aggiungi cartella",
+  "audiobooks.removeFolder": "Rimuovi {name}",
+  "audiobooks.rescan": "Analizza di nuovo",
+  "audiobooks.scanning": "Lettura delle cartelle…",
+  "audiobooks.folderMissing": "Non trovata. L’unità è collegata?",
+  "audiobooks.unreadable": "File non leggibili: {count}",
+  "audiobooks.truncated":
+    "Una cartella contiene più di 20.000 file audio, quindi ne è stata letta solo una parte.",
+  "audiobooks.scanError": "Impossibile leggere le cartelle: {error}",
+  "audiobooks.noFolderBooks": "Nessun audiolibro trovato nelle tue cartelle.",
 };

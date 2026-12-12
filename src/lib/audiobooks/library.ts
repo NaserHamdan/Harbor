@@ -1,4 +1,5 @@
 import { libriVoxDetail } from "./librivox";
+import { LOCAL_BOOK_PREFIX, localAudiobookDetail } from "./local";
 import type { BookProgress, BookProgressMap, ProgressChapter } from "./progress";
 import type { Audiobook } from "./types";
 
@@ -47,7 +48,7 @@ function validSummary(value: unknown): value is AudiobookSummary {
   const v = value as Record<string, unknown>;
   return (
     typeof v.id === "string" &&
-    v.source === "librivox" &&
+    (v.source === "librivox" || v.source === "local") &&
     typeof v.sourceBookId === "string" &&
     typeof v.title === "string" &&
     Array.isArray(v.authors) &&
@@ -143,6 +144,8 @@ const details = new Map<string, Promise<Audiobook | null>>();
 
 /** One book with its chapters, fetched once per session. Failed lookups are retried. */
 export function loadAudiobook(id: string): Promise<Audiobook | null> {
+  // Folder books live in memory and change with every rescan, so they skip this cache.
+  if (id.startsWith(LOCAL_BOOK_PREFIX)) return localAudiobookDetail(id);
   const cached = details.get(id);
   if (cached) return cached;
   const request = (id.startsWith("librivox:") ? libriVoxDetail(id) : Promise.resolve(null)).then(

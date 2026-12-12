@@ -1,7 +1,7 @@
 export default {
   "nav.audiobooks": "Audiobooks",
   "audiobooks.title": "Audiobooks",
-  "audiobooks.subtitle": "Free public-domain audiobooks from LibriVox, read by volunteers.",
+  "audiobooks.subtitle": "Free LibriVox audiobooks and the books in your own folders.",
   "audiobooks.search": "Search titles and authors",
   "audiobooks.continue": "Continue listening",
   "audiobooks.newest": "Newest on LibriVox",
@@ -10,7 +10,8 @@ export default {
   "audiobooks.noResults": "No audiobooks match that search.",
   "audiobooks.loadError": "LibriVox could not be reached. Try again in a moment.",
   "audiobooks.retry": "Try again",
-  "audiobooks.noSources": "LibriVox is turned off, so there is nothing to browse.",
+  "audiobooks.noSources":
+    "Turn on LibriVox or add a folder of your own audiobooks to start listening.",
   "audiobooks.addLibriVox": "Turn on LibriVox",
   "audiobooks.hoursMinutes": "{hours} h {minutes} min",
   "audiobooks.minutes": "{minutes} min",
@@ -42,4 +43,18 @@ export default {
   "audiobooks.sleepOff": "Off",
   "audiobooks.sleepEndOfChapter": "End of chapter",
   "audiobooks.close": "Stop and close",
+  "audiobooks.yourBooks": "From your folders",
+  "audiobooks.folders": "Your folders",
+  "audiobooks.foldersHint":
+    "Harbor reads M4B, MP3, M4A, Opus, Ogg and FLAC books. Give each book its own folder; an M4B file is a book by itself.",
+  "audiobooks.addFolder": "Add a folder",
+  "audiobooks.removeFolder": "Remove {name}",
+  "audiobooks.rescan": "Scan again",
+  "audiobooks.scanning": "Reading your folders…",
+  "audiobooks.folderMissing": "Not found. Is the drive connected?",
+  "audiobooks.unreadable": "Files Harbor could not read: {count}",
+  "audiobooks.truncated":
+    "A folder holds more than 20,000 audio files, so only part of it was read.",
+  "audiobooks.scanError": "Your folders could not be read: {error}",
+  "audiobooks.noFolderBooks": "No audiobooks were found in your folders.",
 };
