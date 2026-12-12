@@ -1,8 +1,7 @@
 export default {
   "nav.audiobooks": "Sách nói",
   "audiobooks.title": "Sách nói",
-  "audiobooks.subtitle":
-    "Sách nói miễn phí thuộc phạm vi công cộng từ LibriVox, do tình nguyện viên đọc.",
+  "audiobooks.subtitle": "Sách nói miễn phí từ LibriVox và sách trong thư mục của bạn.",
   "audiobooks.search": "Tìm tên sách và tác giả",
   "audiobooks.continue": "Nghe tiếp",
   "audiobooks.newest": "Mới trên LibriVox",
@@ -12,7 +11,7 @@ export default {
   "audiobooks.noResults": "Không có sách nói nào khớp với tìm kiếm.",
   "audiobooks.loadError": "Không thể kết nối LibriVox. Hãy thử lại sau giây lát.",
   "audiobooks.retry": "Thử lại",
-  "audiobooks.noSources": "LibriVox đang tắt nên không có gì để duyệt.",
+  "audiobooks.noSources": "Bật LibriVox hoặc thêm một thư mục sách nói của bạn để bắt đầu nghe.",
   "audiobooks.addLibriVox": "Bật LibriVox",
   "audiobooks.hoursMinutes": "{hours} giờ {minutes} phút",
   "audiobooks.minutes": "{minutes} phút",
@@ -43,4 +42,17 @@ export default {
   "audiobooks.sleepOff": "Tắt",
   "audiobooks.sleepEndOfChapter": "Hết chương",
   "audiobooks.close": "Dừng và đóng",
+  "audiobooks.yourBooks": "Từ thư mục của bạn",
+  "audiobooks.folders": "Thư mục của bạn",
+  "audiobooks.foldersHint":
+    "Harbor đọc sách M4B, MP3, M4A, Opus, Ogg và FLAC. Để mỗi cuốn trong một thư mục riêng; một tệp M4B là một cuốn sách.",
+  "audiobooks.addFolder": "Thêm thư mục",
+  "audiobooks.removeFolder": "Xóa {name}",
+  "audiobooks.rescan": "Quét lại",
+  "audiobooks.scanning": "Đang đọc thư mục của bạn…",
+  "audiobooks.folderMissing": "Không tìm thấy. Ổ đĩa đã được kết nối chưa?",
+  "audiobooks.unreadable": "Tệp không đọc được: {count}",
+  "audiobooks.truncated": "Một thư mục có hơn 20.000 tệp âm thanh nên chỉ một phần được đọc.",
+  "audiobooks.scanError": "Không đọc được thư mục của bạn: {error}",
+  "audiobooks.noFolderBooks": "Không tìm thấy sách nói nào trong thư mục của bạn.",
 };

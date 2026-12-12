@@ -1,8 +1,7 @@
 export default {
   "nav.audiobooks": "Sesli kitaplar",
   "audiobooks.title": "Sesli kitaplar",
-  "audiobooks.subtitle":
-    "LibriVox'tan, gönüllülerin seslendirdiği ücretsiz kamu malı sesli kitaplar.",
+  "audiobooks.subtitle": "LibriVox'un ücretsiz sesli kitapları ve kendi klasörlerindeki kitaplar.",
   "audiobooks.search": "Başlık ve yazar ara",
   "audiobooks.continue": "Dinlemeye devam et",
   "audiobooks.newest": "LibriVox'ta yeni",
@@ -12,7 +11,8 @@ export default {
   "audiobooks.noResults": "Bu aramayla eşleşen sesli kitap yok.",
   "audiobooks.loadError": "LibriVox'a ulaşılamadı. Birazdan tekrar deneyin.",
   "audiobooks.retry": "Tekrar dene",
-  "audiobooks.noSources": "LibriVox kapalı, bu yüzden göz atılacak bir şey yok.",
+  "audiobooks.noSources":
+    "Dinlemeye başlamak için LibriVox'u aç veya sesli kitaplarının olduğu bir klasör ekle.",
   "audiobooks.addLibriVox": "LibriVox'u aç",
   "audiobooks.hoursMinutes": "{hours} sa {minutes} dk",
   "audiobooks.minutes": "{minutes} dk",
@@ -43,4 +43,18 @@ export default {
   "audiobooks.sleepOff": "Kapalı",
   "audiobooks.sleepEndOfChapter": "Bölüm sonu",
   "audiobooks.close": "Durdur ve kapat",
+  "audiobooks.yourBooks": "Klasörlerinden",
+  "audiobooks.folders": "Klasörlerin",
+  "audiobooks.foldersHint":
+    "Harbor M4B, MP3, M4A, Opus, Ogg ve FLAC kitapları okur. Her kitabı kendi klasörüne koy; bir M4B dosyası tek başına bir kitaptır.",
+  "audiobooks.addFolder": "Klasör ekle",
+  "audiobooks.removeFolder": "{name} kaldır",
+  "audiobooks.rescan": "Yeniden tara",
+  "audiobooks.scanning": "Klasörlerin okunuyor…",
+  "audiobooks.folderMissing": "Bulunamadı. Sürücü bağlı mı?",
+  "audiobooks.unreadable": "Okunamayan dosyalar: {count}",
+  "audiobooks.truncated":
+    "Bir klasörde 20.000'den fazla ses dosyası var, bu yüzden yalnızca bir kısmı okundu.",
+  "audiobooks.scanError": "Klasörlerin okunamadı: {error}",
+  "audiobooks.noFolderBooks": "Klasörlerinde sesli kitap bulunamadı.",
 };

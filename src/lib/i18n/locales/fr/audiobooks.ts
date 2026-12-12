@@ -1,8 +1,7 @@
 export default {
   "nav.audiobooks": "Livres audio",
   "audiobooks.title": "Livres audio",
-  "audiobooks.subtitle":
-    "Livres audio gratuits du domaine public, lus par les bénévoles de LibriVox.",
+  "audiobooks.subtitle": "Les livres audio gratuits de LibriVox et ceux de vos propres dossiers.",
   "audiobooks.search": "Rechercher des titres et des auteurs",
   "audiobooks.continue": "Reprendre l’écoute",
   "audiobooks.newest": "Nouveautés sur LibriVox",
@@ -11,7 +10,8 @@ export default {
   "audiobooks.noResults": "Aucun livre audio ne correspond à cette recherche.",
   "audiobooks.loadError": "Impossible de joindre LibriVox. Réessayez dans un instant.",
   "audiobooks.retry": "Réessayer",
-  "audiobooks.noSources": "LibriVox est désactivé, il n’y a donc rien à parcourir.",
+  "audiobooks.noSources":
+    "Activez LibriVox ou ajoutez un dossier de vos livres audio pour commencer l’écoute.",
   "audiobooks.addLibriVox": "Activer LibriVox",
   "audiobooks.hoursMinutes": "{hours} h {minutes} min",
   "audiobooks.minutes": "{minutes} min",
@@ -42,4 +42,18 @@ export default {
   "audiobooks.sleepOff": "Désactivée",
   "audiobooks.sleepEndOfChapter": "Fin du chapitre",
   "audiobooks.close": "Arrêter et fermer",
+  "audiobooks.yourBooks": "Depuis vos dossiers",
+  "audiobooks.folders": "Vos dossiers",
+  "audiobooks.foldersHint":
+    "Harbor lit les livres en M4B, MP3, M4A, Opus, Ogg et FLAC. Rangez chaque livre dans son propre dossier ; un fichier M4B est un livre à lui seul.",
+  "audiobooks.addFolder": "Ajouter un dossier",
+  "audiobooks.removeFolder": "Retirer {name}",
+  "audiobooks.rescan": "Analyser à nouveau",
+  "audiobooks.scanning": "Lecture de vos dossiers…",
+  "audiobooks.folderMissing": "Introuvable. Le disque est-il branché ?",
+  "audiobooks.unreadable": "Fichiers illisibles : {count}",
+  "audiobooks.truncated":
+    "Un dossier contient plus de 20 000 fichiers audio, seule une partie a donc été lue.",
+  "audiobooks.scanError": "Impossible de lire vos dossiers : {error}",
+  "audiobooks.noFolderBooks": "Aucun livre audio trouvé dans vos dossiers.",
 };

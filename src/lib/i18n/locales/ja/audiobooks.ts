@@ -1,8 +1,7 @@
 export default {
   "nav.audiobooks": "オーディオブック",
   "audiobooks.title": "オーディオブック",
-  "audiobooks.subtitle":
-    "LibriVox の無料パブリックドメインのオーディオブック。ボランティアが朗読しています。",
+  "audiobooks.subtitle": "LibriVox の無料オーディオブックと、あなたのフォルダにある本。",
   "audiobooks.search": "タイトルと著者を検索",
   "audiobooks.continue": "続きを聴く",
   "audiobooks.newest": "LibriVox の新着",
@@ -12,7 +11,8 @@ export default {
   "audiobooks.loadError":
     "LibriVox に接続できませんでした。しばらくしてからもう一度お試しください。",
   "audiobooks.retry": "再試行",
-  "audiobooks.noSources": "LibriVox がオフのため、表示できる本がありません。",
+  "audiobooks.noSources":
+    "LibriVox をオンにするか、オーディオブックのフォルダを追加して聴き始めましょう。",
   "audiobooks.addLibriVox": "LibriVox をオンにする",
   "audiobooks.hoursMinutes": "{hours}時間{minutes}分",
   "audiobooks.minutes": "{minutes}分",
@@ -43,4 +43,17 @@ export default {
   "audiobooks.sleepOff": "オフ",
   "audiobooks.sleepEndOfChapter": "章の終わり",
   "audiobooks.close": "停止して閉じる",
+  "audiobooks.yourBooks": "あなたのフォルダから",
+  "audiobooks.folders": "あなたのフォルダ",
+  "audiobooks.foldersHint":
+    "Harbor は M4B、MP3、M4A、Opus、Ogg、FLAC の本を読み込みます。本ごとにフォルダを分けてください。M4B ファイルは 1 つで 1 冊です。",
+  "audiobooks.addFolder": "フォルダを追加",
+  "audiobooks.removeFolder": "{name} を削除",
+  "audiobooks.rescan": "再スキャン",
+  "audiobooks.scanning": "フォルダを読み込んでいます…",
+  "audiobooks.folderMissing": "見つかりません。ドライブは接続されていますか？",
+  "audiobooks.unreadable": "読み込めなかったファイル: {count}",
+  "audiobooks.truncated": "20,000 を超える音声ファイルがあるフォルダは、一部だけ読み込みました。",
+  "audiobooks.scanError": "フォルダを読み込めませんでした: {error}",
+  "audiobooks.noFolderBooks": "フォルダにオーディオブックが見つかりませんでした。",
 };

@@ -1,8 +1,7 @@
 export default {
   "nav.audiobooks": "Аудиокниги",
   "audiobooks.title": "Аудиокниги",
-  "audiobooks.subtitle":
-    "Бесплатные аудиокниги из общественного достояния от LibriVox в исполнении волонтёров.",
+  "audiobooks.subtitle": "Бесплатные аудиокниги LibriVox и книги из ваших папок.",
   "audiobooks.search": "Поиск по названиям и авторам",
   "audiobooks.continue": "Продолжить слушать",
   "audiobooks.newest": "Новое на LibriVox",
@@ -11,7 +10,8 @@ export default {
   "audiobooks.noResults": "По этому запросу аудиокниг не найдено.",
   "audiobooks.loadError": "Не удалось подключиться к LibriVox. Повторите попытку чуть позже.",
   "audiobooks.retry": "Повторить",
-  "audiobooks.noSources": "LibriVox отключён, поэтому смотреть нечего.",
+  "audiobooks.noSources":
+    "Включите LibriVox или добавьте папку со своими аудиокнигами, чтобы начать слушать.",
   "audiobooks.addLibriVox": "Включить LibriVox",
   "audiobooks.hoursMinutes": "{hours} ч {minutes} мин",
   "audiobooks.minutes": "{minutes} мин",
@@ -42,4 +42,17 @@ export default {
   "audiobooks.sleepOff": "Выкл.",
   "audiobooks.sleepEndOfChapter": "Конец главы",
   "audiobooks.close": "Остановить и закрыть",
+  "audiobooks.yourBooks": "Из ваших папок",
+  "audiobooks.folders": "Ваши папки",
+  "audiobooks.foldersHint":
+    "Harbor читает книги в M4B, MP3, M4A, Opus, Ogg и FLAC. Храните каждую книгу в отдельной папке; файл M4B — это отдельная книга.",
+  "audiobooks.addFolder": "Добавить папку",
+  "audiobooks.removeFolder": "Удалить {name}",
+  "audiobooks.rescan": "Сканировать снова",
+  "audiobooks.scanning": "Чтение папок…",
+  "audiobooks.folderMissing": "Не найдено. Диск подключён?",
+  "audiobooks.unreadable": "Не удалось прочитать файлов: {count}",
+  "audiobooks.truncated": "В папке больше 20 000 аудиофайлов, поэтому прочитана только её часть.",
+  "audiobooks.scanError": "Не удалось прочитать папки: {error}",
+  "audiobooks.noFolderBooks": "В ваших папках аудиокниги не найдены.",
 };

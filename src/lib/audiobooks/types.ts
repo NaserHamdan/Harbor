@@ -1,7 +1,7 @@
 // The shape every audiobook source returns, so the player and the screens never
 // need to know where a book came from.
 
-export type AudiobookSourceKind = "librivox";
+export type AudiobookSourceKind = "librivox" | "local";
 
 export type AudiobookSource = {
   id: string;
@@ -20,6 +20,11 @@ export type AudiobookChapter = {
   streamUrl: string;
   durationSec?: number;
   readers: string[];
+  /**
+   * Chapter markers embedded in the file (M4B and chaptered MP3), known before playback
+   * so the book page can list them. Only sources that read the file itself fill it in.
+   */
+  marks?: { title: string; startSeconds: number }[];
 };
 
 export type Audiobook = {

@@ -9,10 +9,11 @@ import { useView } from "@/lib/view";
 import { usePlayerBarOwner } from "@/lib/music/use-bar-owner";
 import { trackViewportBottom } from "@/lib/viewport-bottom";
 import { chapterList } from "@/lib/audiobooks/book-mode/chapters";
+import { chapterRows, rowAt } from "@/lib/audiobooks/chapter-rows";
 import {
   closeBook,
   nextBookChapter,
-  playBookChapter,
+  playBookAt,
   previousBookChapter,
   seekBook,
   setBookSleepTimer,
@@ -134,6 +135,16 @@ export function BookDock() {
   const position = Math.max(0, Math.min(scrub ?? state.position, duration));
   const percent = `${(position / duration) * 100}%`;
   const hasNext = state.chapterIndex + 1 < chapters.length || state.markers.length > 1;
+  // The playing file's markers come from mpv, so a chaptered file lists them even when
+  // its source could not.
+  const rows = chapterRows(
+    chapters.map((item, index) =>
+      index === state.chapterIndex && state.markers.length > 1
+        ? { ...item, marks: state.markers }
+        : item,
+    ),
+  );
+  const currentRow = rowAt(rows, state.chapterIndex, state.position);
   const toggle = (next: Exclude<Menu, null>) => setMenu((open) => (open === next ? null : next));
 
   return (
@@ -359,12 +370,12 @@ export function BookDock() {
         label={t("audiobooks.chapters")}
         width={340}
       >
-        {chapters.map((item, index) => (
+        {rows.map((item, index) => (
           <MenuItem
-            key={item.id}
-            selected={index === state.chapterIndex}
+            key={item.key}
+            selected={index === currentRow}
             onSelect={() => {
-              playBookChapter(index);
+              playBookAt(item.fileIndex, item.start);
               closeMenu();
             }}
           >

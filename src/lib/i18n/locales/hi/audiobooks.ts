@@ -1,7 +1,7 @@
 export default {
   "nav.audiobooks": "ऑडियोबुक",
   "audiobooks.title": "ऑडियोबुक",
-  "audiobooks.subtitle": "LibriVox की मुफ़्त सार्वजनिक डोमेन ऑडियोबुक, स्वयंसेवकों द्वारा पढ़ी गई।",
+  "audiobooks.subtitle": "LibriVox की मुफ़्त ऑडियोबुक और आपके अपने फ़ोल्डर की किताबें।",
   "audiobooks.search": "शीर्षक और लेखक खोजें",
   "audiobooks.continue": "सुनना जारी रखें",
   "audiobooks.newest": "LibriVox पर नई",
@@ -10,7 +10,7 @@ export default {
   "audiobooks.noResults": "इस खोज से कोई ऑडियोबुक नहीं मिली।",
   "audiobooks.loadError": "LibriVox तक नहीं पहुँचा जा सका। थोड़ी देर में फिर कोशिश करें।",
   "audiobooks.retry": "फिर कोशिश करें",
-  "audiobooks.noSources": "LibriVox बंद है, इसलिए ब्राउज़ करने के लिए कुछ नहीं है।",
+  "audiobooks.noSources": "सुनना शुरू करने के लिए LibriVox चालू करें या अपनी ऑडियोबुक का फ़ोल्डर जोड़ें।",
   "audiobooks.addLibriVox": "LibriVox चालू करें",
   "audiobooks.hoursMinutes": "{hours} घं {minutes} मि",
   "audiobooks.minutes": "{minutes} मि",
@@ -41,4 +41,18 @@ export default {
   "audiobooks.sleepOff": "बंद",
   "audiobooks.sleepEndOfChapter": "अध्याय का अंत",
   "audiobooks.close": "रोकें और बंद करें",
+  "audiobooks.yourBooks": "आपके फ़ोल्डर से",
+  "audiobooks.folders": "आपके फ़ोल्डर",
+  "audiobooks.foldersHint":
+    "Harbor M4B, MP3, M4A, Opus, Ogg और FLAC किताबें पढ़ता है। हर किताब को अलग फ़ोल्डर में रखें; एक M4B फ़ाइल अपने आप में एक किताब है।",
+  "audiobooks.addFolder": "फ़ोल्डर जोड़ें",
+  "audiobooks.removeFolder": "{name} हटाएँ",
+  "audiobooks.rescan": "फिर से स्कैन करें",
+  "audiobooks.scanning": "आपके फ़ोल्डर पढ़े जा रहे हैं…",
+  "audiobooks.folderMissing": "नहीं मिला। क्या ड्राइव जुड़ी है?",
+  "audiobooks.unreadable": "जो फ़ाइलें पढ़ी नहीं जा सकीं: {count}",
+  "audiobooks.truncated":
+    "एक फ़ोल्डर में 20,000 से ज़्यादा ऑडियो फ़ाइलें हैं, इसलिए उसका केवल कुछ हिस्सा पढ़ा गया।",
+  "audiobooks.scanError": "आपके फ़ोल्डर पढ़े नहीं जा सके: {error}",
+  "audiobooks.noFolderBooks": "आपके फ़ोल्डर में कोई ऑडियोबुक नहीं मिली।",
 };

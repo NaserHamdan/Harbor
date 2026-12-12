@@ -1,7 +1,8 @@
 export default {
   "nav.audiobooks": "Hörbücher",
   "audiobooks.title": "Hörbücher",
-  "audiobooks.subtitle": "Kostenlose gemeinfreie Hörbücher von LibriVox, gelesen von Freiwilligen.",
+  "audiobooks.subtitle":
+    "Kostenlose Hörbücher von LibriVox und die Bücher in deinen eigenen Ordnern.",
   "audiobooks.search": "Titel und Autoren suchen",
   "audiobooks.continue": "Weiterhören",
   "audiobooks.newest": "Neu bei LibriVox",
@@ -11,7 +12,8 @@ export default {
   "audiobooks.noResults": "Keine Hörbücher passen zu dieser Suche.",
   "audiobooks.loadError": "LibriVox ist nicht erreichbar. Versuche es gleich noch einmal.",
   "audiobooks.retry": "Erneut versuchen",
-  "audiobooks.noSources": "LibriVox ist ausgeschaltet, daher gibt es nichts zu durchsuchen.",
+  "audiobooks.noSources":
+    "Aktiviere LibriVox oder füge einen Ordner mit eigenen Hörbüchern hinzu, um loszulegen.",
   "audiobooks.addLibriVox": "LibriVox einschalten",
   "audiobooks.hoursMinutes": "{hours} Std. {minutes} Min.",
   "audiobooks.minutes": "{minutes} Min.",
@@ -42,4 +44,18 @@ export default {
   "audiobooks.sleepOff": "Aus",
   "audiobooks.sleepEndOfChapter": "Ende des Kapitels",
   "audiobooks.close": "Stoppen und schließen",
+  "audiobooks.yourBooks": "Aus deinen Ordnern",
+  "audiobooks.folders": "Deine Ordner",
+  "audiobooks.foldersHint":
+    "Harbor liest Hörbücher als M4B, MP3, M4A, Opus, Ogg und FLAC. Gib jedem Buch einen eigenen Ordner; eine M4B-Datei ist für sich allein ein Buch.",
+  "audiobooks.addFolder": "Ordner hinzufügen",
+  "audiobooks.removeFolder": "{name} entfernen",
+  "audiobooks.rescan": "Erneut durchsuchen",
+  "audiobooks.scanning": "Deine Ordner werden gelesen…",
+  "audiobooks.folderMissing": "Nicht gefunden. Ist das Laufwerk angeschlossen?",
+  "audiobooks.unreadable": "Nicht lesbare Dateien: {count}",
+  "audiobooks.truncated":
+    "Ein Ordner enthält mehr als 20.000 Audiodateien, daher wurde nur ein Teil gelesen.",
+  "audiobooks.scanError": "Deine Ordner konnten nicht gelesen werden: {error}",
+  "audiobooks.noFolderBooks": "In deinen Ordnern wurden keine Hörbücher gefunden.",
 };

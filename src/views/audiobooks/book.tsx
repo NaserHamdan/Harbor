@@ -3,12 +3,8 @@ import { Check, Loader2, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useScrollMemory } from "@/lib/view";
 import { chapterList } from "@/lib/audiobooks/book-mode/chapters";
-import {
-  playBook,
-  playBookChapter,
-  toggleBook,
-  useBookMode,
-} from "@/lib/audiobooks/book-mode/player";
+import { playBook, playBookAt, toggleBook, useBookMode } from "@/lib/audiobooks/book-mode/player";
+import { chapterRows, rowAt, rowProgress, type ChapterRow } from "@/lib/audiobooks/chapter-rows";
 import {
   bookSecondsLeft,
   loadAudiobook,
@@ -65,6 +61,7 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
 
   const book = load.status === "ready" ? load.book : null;
   const chapters = useMemo(() => (book ? chapterList(book) : []), [book]);
+  const rows = useMemo(() => chapterRows(chapters), [chapters]);
   const header = book ?? summary;
   const loaded = mode.book?.id === bookId;
   const playing = loaded && (mode.phase === "playing" || mode.phase === "loading");
@@ -79,6 +76,9 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
             : Math.min(progress.chapterIndex, chapters.length - 1),
         )
       : -1;
+  // The row under the listener: within the file, a marker row follows the position.
+  const position = loaded ? mode.position : (progress?.offset ?? 0);
+  const currentRow = currentIndex >= 0 ? rowAt(rows, currentIndex, position) : -1;
   const started =
     !!progress && !progress.finished && (progress.offset > 0 || progress.chapterIndex > 0);
   const left = bookSecondsLeft(chapters, progress);
@@ -91,6 +91,11 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
     playBook(book, from).catch((error: unknown) =>
       setPlayError(error instanceof Error ? error.message : String(error)),
     );
+  };
+
+  const playRow = (row: ChapterRow) => {
+    if (loaded) playBookAt(row.fileIndex, row.start);
+    else start({ chapterIndex: row.fileIndex, offset: row.start });
   };
 
   const primary = () => {
@@ -137,9 +142,9 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
             <p className="text-[13px] text-ink-subtle">
               {[
                 header?.durationSec ? formatLength(t, header.durationSec) : null,
-                chapters.length || header?.chapterCount
+                rows.length || header?.chapterCount
                   ? t("audiobooks.chapterCount", {
-                      count: chapters.length || header?.chapterCount || 0,
+                      count: rows.length || header?.chapterCount || 0,
                     })
                   : null,
                 book?.language,
@@ -237,31 +242,30 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
           <Loader2 size={22} className="animate-spin text-ink-subtle motion-reduce:animate-none" />
         )}
 
-        {chapters.length > 0 && (
+        {rows.length > 0 && (
           <section className="flex flex-col gap-3">
             <h2 className="text-[20px] font-semibold tracking-tight text-ink">
               {t("audiobooks.chapters")}
             </h2>
             <ol className="flex flex-col">
-              {chapters.map((chapter, index) => {
-                const current = index === currentIndex;
-                const played = !!progress?.finished || (currentIndex >= 0 && index < currentIndex);
+              {rows.map((row, index) => {
+                const current = index === currentRow;
+                const played = !!progress?.finished || (currentRow >= 0 && index < currentRow);
+                // A file without a listed length borrows the one mpv measured.
+                const length =
+                  row.durationSec ??
+                  (loaded && mode.duration > row.start ? mode.duration - row.start : 0);
                 const partial =
-                  current && !loaded && progress && chapter.durationSec
-                    ? Math.min(1, progress.offset / chapter.durationSec)
-                    : current && loaded && mode.duration > 0
-                      ? Math.min(1, mode.position / mode.duration)
-                      : 0;
-                const readers =
-                  book?.chapters?.find((item) => item.id === chapter.id)?.readers ?? [];
+                  current && (loaded || progress)
+                    ? rowProgress({ ...row, durationSec: length }, position)
+                    : 0;
+                const readers = row.readers;
                 return (
-                  <li key={chapter.id}>
+                  <li key={row.key}>
                     <button
                       type="button"
                       aria-current={current && loaded ? "true" : undefined}
-                      onClick={() =>
-                        loaded ? playBookChapter(index) : start({ chapterIndex: index, offset: 0 })
-                      }
+                      onClick={() => playRow(row)}
                       className={`group grid w-full grid-cols-[2.5rem_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-start transition-colors hover:bg-elevated/60 ${current ? "bg-elevated/40" : ""}`}
                     >
                       <span className="grid place-items-center text-[13px] tabular-nums text-ink-subtle">
@@ -277,7 +281,7 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
                         <span
                           className={`truncate text-[14px] ${played && !current ? "text-ink-muted" : "text-ink"}`}
                         >
-                          {chapter.title || t("audiobooks.chapterNumber", { number: index + 1 })}
+                          {row.title || t("audiobooks.chapterNumber", { number: index + 1 })}
                         </span>
                         {readers.length > 0 && (
                           <span className="truncate text-[12px] text-ink-subtle">
@@ -294,7 +298,7 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
                         )}
                       </span>
                       <span className="text-[12.5px] tabular-nums text-ink-subtle">
-                        {chapter.durationSec ? clockLabel(chapter.durationSec) : ""}
+                        {row.durationSec ? clockLabel(row.durationSec) : ""}
                       </span>
                     </button>
                   </li>

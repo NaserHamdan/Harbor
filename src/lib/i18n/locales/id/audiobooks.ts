@@ -1,8 +1,7 @@
 export default {
   "nav.audiobooks": "Buku audio",
   "audiobooks.title": "Buku audio",
-  "audiobooks.subtitle":
-    "Buku audio domain publik gratis dari LibriVox, dibacakan oleh sukarelawan.",
+  "audiobooks.subtitle": "Buku audio gratis dari LibriVox dan buku di folder Anda sendiri.",
   "audiobooks.search": "Cari judul dan penulis",
   "audiobooks.continue": "Lanjutkan mendengarkan",
   "audiobooks.newest": "Terbaru di LibriVox",
@@ -12,7 +11,8 @@ export default {
   "audiobooks.noResults": "Tidak ada buku audio yang cocok dengan pencarian itu.",
   "audiobooks.loadError": "LibriVox tidak dapat dijangkau. Coba lagi sebentar lagi.",
   "audiobooks.retry": "Coba lagi",
-  "audiobooks.noSources": "LibriVox dimatikan, jadi tidak ada yang bisa dijelajahi.",
+  "audiobooks.noSources":
+    "Aktifkan LibriVox atau tambahkan folder buku audio Anda untuk mulai mendengarkan.",
   "audiobooks.addLibriVox": "Aktifkan LibriVox",
   "audiobooks.hoursMinutes": "{hours} j {minutes} mnt",
   "audiobooks.minutes": "{minutes} mnt",
@@ -43,4 +43,18 @@ export default {
   "audiobooks.sleepOff": "Mati",
   "audiobooks.sleepEndOfChapter": "Akhir bab",
   "audiobooks.close": "Hentikan dan tutup",
+  "audiobooks.yourBooks": "Dari folder Anda",
+  "audiobooks.folders": "Folder Anda",
+  "audiobooks.foldersHint":
+    "Harbor membaca buku M4B, MP3, M4A, Opus, Ogg, dan FLAC. Simpan setiap buku di foldernya sendiri; satu file M4B adalah satu buku.",
+  "audiobooks.addFolder": "Tambahkan folder",
+  "audiobooks.removeFolder": "Hapus {name}",
+  "audiobooks.rescan": "Pindai lagi",
+  "audiobooks.scanning": "Membaca folder Anda…",
+  "audiobooks.folderMissing": "Tidak ditemukan. Apakah drive terhubung?",
+  "audiobooks.unreadable": "File yang tidak dapat dibaca: {count}",
+  "audiobooks.truncated":
+    "Sebuah folder berisi lebih dari 20.000 file audio, jadi hanya sebagian yang dibaca.",
+  "audiobooks.scanError": "Folder Anda tidak dapat dibaca: {error}",
+  "audiobooks.noFolderBooks": "Tidak ada buku audio di folder Anda.",
 };

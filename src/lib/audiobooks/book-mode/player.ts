@@ -256,6 +256,21 @@ export function playBookChapter(index: number): void {
   void startChapter(index, 0);
 }
 
+/**
+ * Plays from `start` seconds into chapter file `index`: a seek when that file is already
+ * loaded (a marker inside an M4B), otherwise that file from there.
+ */
+export function playBookAt(index: number, start: number): void {
+  if (!state.book || index < 0 || index >= chapterList(state.book).length) return;
+  if (index === state.chapterIndex && primed && state.phase !== "error") {
+    seekBook(start);
+    if (state.phase === "paused") toggleBook();
+    return;
+  }
+  saveProgress(true);
+  void startChapter(index, Math.max(0, start));
+}
+
 export function setBookSpeed(speed: number): void {
   if (!state.book) return;
   const next = clampSpeed(speed);
