@@ -60,4 +60,13 @@ export default {
   "audiobooks.smartRewind": "Tua lại thông minh sau khi tạm dừng",
   "audiobooks.voiceBoost": "Tăng cường giọng nói",
   "audiobooks.skipSilence": "Bỏ qua khoảng lặng",
+  "audiobooks.readAlong": "Đọc theo",
+  "audiobooks.readAlongSource": "Văn bản từ Project Gutenberg",
+  "audiobooks.readAlongPrevious": "Chương văn bản trước",
+  "audiobooks.readAlongNext": "Chương văn bản tiếp",
+  "audiobooks.readAlongClose": "Đóng văn bản",
+  "audiobooks.readAlongNoMatch": "Không thể khớp chương này với văn bản. Dùng các mũi tên để tìm.",
+  "audiobooks.readAlongFollow": "Theo lời đọc",
+  "audiobooks.readAlongError": "Không thể tải văn bản.",
+  "audiobooks.readAlongOpenEbook": "Mở trong Sách điện tử",
 };

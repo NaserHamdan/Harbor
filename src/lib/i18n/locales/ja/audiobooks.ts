@@ -61,4 +61,14 @@ export default {
   "audiobooks.smartRewind": "一時停止後にスマート巻き戻し",
   "audiobooks.voiceBoost": "ボイスブースト",
   "audiobooks.skipSilence": "無音をスキップ",
+  "audiobooks.readAlong": "聴きながら読む",
+  "audiobooks.readAlongSource": "Project Gutenberg のテキスト",
+  "audiobooks.readAlongPrevious": "前のテキストの章",
+  "audiobooks.readAlongNext": "次のテキストの章",
+  "audiobooks.readAlongClose": "テキストを閉じる",
+  "audiobooks.readAlongNoMatch":
+    "この章をテキストと対応付けられませんでした。矢印で探してください。",
+  "audiobooks.readAlongFollow": "朗読に合わせる",
+  "audiobooks.readAlongError": "テキストを読み込めませんでした。",
+  "audiobooks.readAlongOpenEbook": "電子書籍で開く",
 };

@@ -61,4 +61,14 @@ export default {
   "audiobooks.smartRewind": "Riavvolgimento intelligente dopo una pausa",
   "audiobooks.voiceBoost": "Potenziamento voce",
   "audiobooks.skipSilence": "Salta i silenzi",
+  "audiobooks.readAlong": "Leggi ascoltando",
+  "audiobooks.readAlongSource": "Testo da Project Gutenberg",
+  "audiobooks.readAlongPrevious": "Capitolo di testo precedente",
+  "audiobooks.readAlongNext": "Capitolo di testo successivo",
+  "audiobooks.readAlongClose": "Chiudi il testo",
+  "audiobooks.readAlongNoMatch":
+    "Non è stato possibile abbinare questo capitolo al testo. Usa le frecce per trovarlo.",
+  "audiobooks.readAlongFollow": "Segui la narrazione",
+  "audiobooks.readAlongError": "Impossibile caricare il testo.",
+  "audiobooks.readAlongOpenEbook": "Apri in Ebook",
 };

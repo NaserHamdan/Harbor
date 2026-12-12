@@ -60,4 +60,14 @@ export default {
   "audiobooks.smartRewind": "Умная перемотка назад после паузы",
   "audiobooks.voiceBoost": "Усиление голоса",
   "audiobooks.skipSilence": "Пропускать тишину",
+  "audiobooks.readAlong": "Читать вместе",
+  "audiobooks.readAlongSource": "Текст из Project Gutenberg",
+  "audiobooks.readAlongPrevious": "Предыдущая глава текста",
+  "audiobooks.readAlongNext": "Следующая глава текста",
+  "audiobooks.readAlongClose": "Закрыть текст",
+  "audiobooks.readAlongNoMatch":
+    "Не удалось сопоставить эту главу с текстом. Найдите её стрелками.",
+  "audiobooks.readAlongFollow": "Следовать за чтецом",
+  "audiobooks.readAlongError": "Не удалось загрузить текст.",
+  "audiobooks.readAlongOpenEbook": "Открыть в электронных книгах",
 };

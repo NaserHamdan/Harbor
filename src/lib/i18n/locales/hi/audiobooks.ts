@@ -60,4 +60,14 @@ export default {
   "audiobooks.smartRewind": "रुकने के बाद स्मार्ट रिवाइंड",
   "audiobooks.voiceBoost": "आवाज़ बूस्ट",
   "audiobooks.skipSilence": "चुप्पी छोड़ें",
+  "audiobooks.readAlong": "साथ में पढ़ें",
+  "audiobooks.readAlongSource": "प्रोजेक्ट गुटेनबर्ग से पाठ",
+  "audiobooks.readAlongPrevious": "पिछला पाठ अध्याय",
+  "audiobooks.readAlongNext": "अगला पाठ अध्याय",
+  "audiobooks.readAlongClose": "पाठ बंद करें",
+  "audiobooks.readAlongNoMatch":
+    "इस अध्याय का पाठ से मिलान नहीं हो सका। उसे ढूँढने के लिए तीरों का उपयोग करें।",
+  "audiobooks.readAlongFollow": "वाचन के साथ चलें",
+  "audiobooks.readAlongError": "पाठ लोड नहीं हो सका।",
+  "audiobooks.readAlongOpenEbook": "ई-बुक्स में खोलें",
 };

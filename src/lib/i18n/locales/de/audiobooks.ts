@@ -63,4 +63,14 @@ export default {
   "audiobooks.smartRewind": "Intelligentes Zurückspulen nach einer Pause",
   "audiobooks.voiceBoost": "Stimmverstärkung",
   "audiobooks.skipSilence": "Stille überspringen",
+  "audiobooks.readAlong": "Mitlesen",
+  "audiobooks.readAlongSource": "Text von Project Gutenberg",
+  "audiobooks.readAlongPrevious": "Vorheriges Textkapitel",
+  "audiobooks.readAlongNext": "Nächstes Textkapitel",
+  "audiobooks.readAlongClose": "Text schließen",
+  "audiobooks.readAlongNoMatch":
+    "Dieses Kapitel konnte dem Text nicht zugeordnet werden. Finde es mit den Pfeilen.",
+  "audiobooks.readAlongFollow": "Der Lesung folgen",
+  "audiobooks.readAlongError": "Der Text konnte nicht geladen werden.",
+  "audiobooks.readAlongOpenEbook": "In E-Books öffnen",
 };

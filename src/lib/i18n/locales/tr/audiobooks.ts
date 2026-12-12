@@ -62,4 +62,13 @@ export default {
   "audiobooks.smartRewind": "Duraklatmadan sonra akıllı geri sarma",
   "audiobooks.voiceBoost": "Ses güçlendirme",
   "audiobooks.skipSilence": "Sessizliği atla",
+  "audiobooks.readAlong": "Dinlerken oku",
+  "audiobooks.readAlongSource": "Project Gutenberg metni",
+  "audiobooks.readAlongPrevious": "Önceki metin bölümü",
+  "audiobooks.readAlongNext": "Sonraki metin bölümü",
+  "audiobooks.readAlongClose": "Metni kapat",
+  "audiobooks.readAlongNoMatch": "Bu bölüm metinle eşleştirilemedi. Bulmak için okları kullanın.",
+  "audiobooks.readAlongFollow": "Anlatımı takip et",
+  "audiobooks.readAlongError": "Metin yüklenemedi.",
+  "audiobooks.readAlongOpenEbook": "E-kitaplarda aç",
 };

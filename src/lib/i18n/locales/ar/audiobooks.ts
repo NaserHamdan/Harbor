@@ -59,4 +59,13 @@ export default {
   "audiobooks.smartRewind": "إرجاع ذكي بعد الإيقاف المؤقت",
   "audiobooks.voiceBoost": "تعزيز الصوت",
   "audiobooks.skipSilence": "تخطي الصمت",
+  "audiobooks.readAlong": "اقرأ مع الاستماع",
+  "audiobooks.readAlongSource": "النص من مشروع غوتنبرغ",
+  "audiobooks.readAlongPrevious": "فصل النص السابق",
+  "audiobooks.readAlongNext": "فصل النص التالي",
+  "audiobooks.readAlongClose": "إغلاق النص",
+  "audiobooks.readAlongNoMatch": "تعذّرت مطابقة هذا الفصل مع النص. استخدم الأسهم للعثور عليه.",
+  "audiobooks.readAlongFollow": "تابع السرد",
+  "audiobooks.readAlongError": "تعذّر تحميل النص.",
+  "audiobooks.readAlongOpenEbook": "فتح في الكتب الإلكترونية",
 };

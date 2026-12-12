@@ -62,4 +62,14 @@ export default {
   "audiobooks.smartRewind": "Smart rewind after a pause",
   "audiobooks.voiceBoost": "Voice boost",
   "audiobooks.skipSilence": "Skip silence",
+  "audiobooks.readAlong": "Read along",
+  "audiobooks.readAlongSource": "Text from Project Gutenberg",
+  "audiobooks.readAlongPrevious": "Previous text chapter",
+  "audiobooks.readAlongNext": "Next text chapter",
+  "audiobooks.readAlongClose": "Close the text",
+  "audiobooks.readAlongNoMatch":
+    "This chapter could not be matched to the text. Use the arrows to find it.",
+  "audiobooks.readAlongFollow": "Follow the narration",
+  "audiobooks.readAlongError": "The text could not be loaded.",
+  "audiobooks.readAlongOpenEbook": "Open in Ebooks",
 };

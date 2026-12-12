@@ -62,4 +62,14 @@ export default {
   "audiobooks.smartRewind": "Putar mundur pintar setelah jeda",
   "audiobooks.voiceBoost": "Penguat suara",
   "audiobooks.skipSilence": "Lewati hening",
+  "audiobooks.readAlong": "Baca sambil dengar",
+  "audiobooks.readAlongSource": "Teks dari Project Gutenberg",
+  "audiobooks.readAlongPrevious": "Bab teks sebelumnya",
+  "audiobooks.readAlongNext": "Bab teks berikutnya",
+  "audiobooks.readAlongClose": "Tutup teks",
+  "audiobooks.readAlongNoMatch":
+    "Bab ini tidak dapat dicocokkan dengan teks. Gunakan panah untuk menemukannya.",
+  "audiobooks.readAlongFollow": "Ikuti narasi",
+  "audiobooks.readAlongError": "Teks tidak dapat dimuat.",
+  "audiobooks.readAlongOpenEbook": "Buka di eBook",
 };

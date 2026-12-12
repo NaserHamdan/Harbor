@@ -59,4 +59,13 @@ export default {
   "audiobooks.smartRewind": "일시정지 후 스마트 되감기",
   "audiobooks.voiceBoost": "음성 강화",
   "audiobooks.skipSilence": "무음 건너뛰기",
+  "audiobooks.readAlong": "들으며 읽기",
+  "audiobooks.readAlongSource": "Project Gutenberg 텍스트",
+  "audiobooks.readAlongPrevious": "이전 텍스트 챕터",
+  "audiobooks.readAlongNext": "다음 텍스트 챕터",
+  "audiobooks.readAlongClose": "텍스트 닫기",
+  "audiobooks.readAlongNoMatch": "이 챕터를 텍스트와 맞추지 못했습니다. 화살표로 찾아보세요.",
+  "audiobooks.readAlongFollow": "낭독 따라가기",
+  "audiobooks.readAlongError": "텍스트를 불러올 수 없습니다.",
+  "audiobooks.readAlongOpenEbook": "전자책에서 열기",
 };
