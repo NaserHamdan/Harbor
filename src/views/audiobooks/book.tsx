@@ -15,6 +15,7 @@ import {
 } from "@/lib/audiobooks/library";
 import { readAlongId } from "@/lib/audiobooks/read-along";
 import type { Audiobook } from "@/lib/audiobooks/types";
+import { BookSearch } from "./book-search";
 import { ReadAlongPanel } from "./read-along";
 import {
   AudiobookCover,
@@ -101,10 +102,12 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
     );
   };
 
-  const playRow = (row: ChapterRow) => {
-    if (loaded) playBookAt(row.fileIndex, row.start);
-    else start({ chapterIndex: row.fileIndex, offset: row.start });
+  const playFrom = (chapterIndex: number, offset: number) => {
+    if (loaded) playBookAt(chapterIndex, offset);
+    else start({ chapterIndex, offset });
   };
+
+  const playRow = (row: ChapterRow) => playFrom(row.fileIndex, row.start);
 
   const jumpTo = (bookmark: Bookmark) => {
     const target = bookmarkTarget(chapters, bookmark);
@@ -268,6 +271,8 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
         {load.status === "loading" && (
           <Loader2 size={22} className="animate-spin text-ink-subtle motion-reduce:animate-none" />
         )}
+
+        {canReadAlong && book && <BookSearch book={book} onJump={playFrom} />}
 
         {book && bookmarks.length > 0 && (
           <section className="flex max-w-[720px] flex-col gap-3">
