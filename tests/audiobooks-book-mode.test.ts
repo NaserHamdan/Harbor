@@ -270,6 +270,24 @@ test("closing the book stops the engine and returns the bar to music", async () 
   assert.deepEqual(calls.at(-1), { command: "music_engine_stop", args: { unpause: false } });
 });
 
+test("closing a book that has not moved saves nothing, so a newer position elsewhere wins", async () => {
+  const saved = { ...progressEntry(), chapterId: "s2", chapterIndex: 1, offset: 65, speed: 1 };
+  const { player, saves, emit } = bookPlayer(saved);
+  await player.playBook(book, { chapterIndex: 1, offset: 65 });
+  emit({ event: "file-loaded" });
+  emit({ event: "property-change", name: "time-pos", data: 65.4 });
+  emit({ event: "property-change", name: "pause", data: true });
+  await player.closeBook();
+  assert.equal(saves.length, 0);
+
+  const moved = bookPlayer(saved);
+  await moved.player.playBook(book, { chapterIndex: 1, offset: 65 });
+  moved.emit({ event: "file-loaded" });
+  moved.emit({ event: "property-change", name: "time-pos", data: 90 });
+  await moved.player.closeBook();
+  assert.equal(moved.saves.at(-1)?.entry.offset, 90, "a real change still saves");
+});
+
 test("skip back crosses into the previous chapter file, and progress saves to the book's profile", async () => {
   const saved = { ...progressEntry(), chapterId: "s2", chapterIndex: 1, offset: 0 };
   const { player, calls, saves, emit, profile } = bookPlayer(saved);
