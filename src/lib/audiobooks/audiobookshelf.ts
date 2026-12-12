@@ -7,6 +7,8 @@ import { audiobookSummary } from "./library";
 import { LIBRIVOX_PAGE_SIZE } from "./librivox";
 import type { BookProgress } from "./progress";
 import {
+  AudiobookServerSignInError,
+  audiobookServerId,
   audiobookServerTokens,
   markAudiobookServerSignedOut,
   saveAudiobookServer,
@@ -17,7 +19,10 @@ import {
   type AudiobookServerLibrary,
   type AudiobookServerSeries,
   type AudiobookServerProvider,
+  type ServerBookmark,
+  type ServerSession,
   type ServerTokens,
+  type SessionPush,
 } from "./servers";
 import type { Audiobook, AudiobookChapter } from "./types";
 
@@ -262,6 +267,23 @@ export function bookTimeOf(
   return Math.max(0, before + entry.offset);
 }
 
+/** The file and offset in it for a book-wide time; the last file takes any overflow. */
+export function spotAtBookTime(
+  book: Pick<Audiobook, "chapters">,
+  time: number,
+): { chapterId: string; chapterIndex: number; offset: number } | null {
+  const chapters = book.chapters ?? [];
+  if (chapters.length === 0) return null;
+  let index = 0;
+  let start = 0;
+  for (; index < chapters.length - 1; index += 1) {
+    const length = chapters[index].durationSec ?? 0;
+    if (time < start + length) break;
+    start += length;
+  }
+  return { chapterId: chapters[index].id, chapterIndex: index, offset: Math.max(0, time - start) };
+}
+
 /** The server's book-wide position as Harbor's file and offset; null when nothing is saved. */
 export function progressFromServer(
   book: Audiobook,
@@ -273,13 +295,8 @@ export function progressFromServer(
   const time = finite(raw.currentTime) ? Math.max(0, raw.currentTime) : 0;
   const finished = raw.isFinished === true;
   if (!finished && time <= 0) return null;
-  let index = 0;
-  let start = 0;
-  for (; index < chapters.length - 1; index += 1) {
-    const length = chapters[index].durationSec ?? 0;
-    if (time < start + length) break;
-    start += length;
-  }
+  const spot = spotAtBookTime(book, time);
+  if (!spot) return null;
   const total = chapters.reduce((sum, chapter) => sum + (chapter.durationSec ?? 0), 0);
   const percent = finished
     ? 1
@@ -290,9 +307,7 @@ export function progressFromServer(
         : 0;
   return {
     bookId: book.id,
-    chapterId: chapters[index].id,
-    chapterIndex: index,
-    offset: Math.max(0, time - start),
+    ...spot,
     percent,
     speed,
     finished,
@@ -413,29 +428,14 @@ async function request<T>(
   }
 }
 
-function serverId(origin: string, username: string): string {
-  let hash = 2166136261;
-  for (const char of `${origin.toLowerCase()}\n${username.toLowerCase()}`) {
-    hash ^= char.charCodeAt(0);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0).toString(36);
-}
-
 export type AudiobookshelfSignIn =
   | { origin: string; username: string; password: string }
   | { origin: string; apiKey: string };
 
-export type SignInFailure = "credentials" | "unreachable" | "invalid";
+export type { SignInFailure } from "./servers";
 
-export class AudiobookshelfSignInError extends Error {
-  readonly reason: SignInFailure;
-  constructor(reason: SignInFailure, detail?: string) {
-    super(detail ?? reason);
-    this.reason = reason;
-    this.name = "AudiobookshelfSignInError";
-  }
-}
+/** Kept as its own name for callers; the panel matches the shared base class. */
+export class AudiobookshelfSignInError extends AudiobookServerSignInError {}
 
 /** Signs in and saves the server for `profileId`; a second sign-in to it replaces the first. */
 export async function signInToAudiobookshelf(
@@ -487,7 +487,7 @@ export async function signInToAudiobookshelf(
   }
   const status = await call<{ serverName?: string } | null>("status", {}).catch(() => null);
   const server: AudiobookServer = {
-    id: serverId(origin, username),
+    id: audiobookServerId(origin, username),
     profileId,
     kind: "audiobookshelf",
     origin,
@@ -757,6 +757,118 @@ async function signOut(server: AudiobookServer): Promise<void> {
   }).catch(() => {});
 }
 
+type RawBookmark = { libraryItemId?: string; time?: number; title?: string; createdAt?: number };
+
+async function bookmarkList(server: AudiobookServer): Promise<ServerBookmark[]> {
+  const me = await request<{ bookmarks?: RawBookmark[] }>(server, "api/me");
+  return (me?.bookmarks ?? []).flatMap((raw) =>
+    raw.libraryItemId && finite(raw.time)
+      ? [
+          {
+            itemId: raw.libraryItemId,
+            time: raw.time,
+            title: raw.title ?? "",
+            createdAt: finite(raw.createdAt) ? raw.createdAt : 0,
+          },
+        ]
+      : [],
+  );
+}
+
+function bookmarkPath(itemId: string): string {
+  return `api/me/item/${encodeURIComponent(itemId)}/bookmark`;
+}
+
+const bookmarks: NonNullable<AudiobookServerProvider["bookmarks"]> = {
+  list: bookmarkList,
+  add: async (server, itemId, time, title) => {
+    await request(server, bookmarkPath(itemId), { method: "POST", body: { time, title } });
+  },
+  update: async (server, itemId, time, title) => {
+    await request(server, bookmarkPath(itemId), { method: "PATCH", body: { time, title } });
+  },
+  remove: async (server, itemId, time) => {
+    try {
+      await request(server, `${bookmarkPath(itemId)}/${encodeURIComponent(String(time))}`, {
+        method: "DELETE",
+      });
+    } catch (error) {
+      // Already gone at the server: what the delete wanted.
+      if (!(error instanceof MediaServerHttpError && error.status === 404)) throw error;
+    }
+  },
+};
+
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** The body for `POST /api/session/local`, the route the mobile apps use for offline play. */
+export function sessionToServer(book: Audiobook, session: SessionPush): Record<string, unknown> {
+  const [y, m, d] = session.day.split("-").map(Number);
+  const duration =
+    (book.chapters ?? []).reduce((sum, chapter) => sum + (chapter.durationSec ?? 0), 0) ||
+    book.durationSec ||
+    0;
+  return {
+    id: session.id,
+    libraryItemId: book.sourceBookId,
+    mediaType: "book",
+    displayTitle: book.title,
+    displayAuthor: book.authors.join(", "),
+    duration,
+    // 3 is PlayMethod.LOCAL: played by the client from its own copy of the stream.
+    playMethod: 3,
+    mediaPlayer: "Harbor",
+    deviceInfo: { deviceId: session.deviceId, clientName: "Harbor" },
+    date: session.day,
+    dayOfWeek: DAY_NAMES[new Date(y, m - 1, d).getDay()],
+    timeListening: session.seconds,
+    startTime: session.startTime,
+    currentTime: session.currentTime,
+    startedAt: session.startedAt,
+    updatedAt: session.updatedAt,
+  };
+}
+
+type RawSession = {
+  id?: string;
+  libraryItemId?: string;
+  episodeId?: string | null;
+  timeListening?: number;
+  date?: string;
+  updatedAt?: number;
+  deviceInfo?: { deviceId?: string | null } | null;
+};
+
+const sessions: NonNullable<AudiobookServerProvider["sessions"]> = {
+  push: async (server, book, session) => {
+    await request(server, "api/session/local", {
+      method: "POST",
+      body: sessionToServer(book, session),
+    });
+  },
+  list: async (server, page) => {
+    const query = new URLSearchParams({ itemsPerPage: "50", page: String(page) });
+    const body = await request<{ sessions?: RawSession[] }>(
+      server,
+      `api/me/listening-sessions?${query}`,
+    );
+    return (body?.sessions ?? []).flatMap((raw): ServerSession[] =>
+      raw.id && raw.libraryItemId && !raw.episodeId && finite(raw.timeListening) && raw.date
+        ? [
+            {
+              id: raw.id,
+              itemId: raw.libraryItemId,
+              deviceId: raw.deviceInfo?.deviceId ?? null,
+              seconds: Math.max(0, raw.timeListening),
+              day: raw.date,
+              updatedAt: finite(raw.updatedAt) ? raw.updatedAt : 0,
+            },
+          ]
+        : [],
+    );
+  },
+};
+
 export const audiobookshelfProvider: AudiobookServerProvider = {
   kind: "audiobookshelf",
   libraries,
@@ -773,4 +885,6 @@ export const audiobookshelfProvider: AudiobookServerProvider = {
   createCollection,
   updateCollection,
   deleteCollection,
+  bookmarks,
+  sessions,
 };

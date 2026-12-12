@@ -65,12 +65,25 @@ export const DURABLE_PREFIXES = [
   "harbor.sub.presets.v1",
   "harbor.custom-hover.v1",
   "harbor.music.listening-profiles.v1",
-  // Audiobook listening positions (harbor.audiobooks.progress.v1.<profile>).
+  // Audiobook listening positions and listening stats (harbor.audiobooks.*.v1.<profile>).
   "harbor.audiobooks.progress.v1",
+  "harbor.audiobooks.stats.v1",
   // Audiobook server sign-ins (Audiobookshelf); their tokens live in the secret store.
   "harbor.audiobooks.servers.v1",
   // The listener's audiobook collections (harbor.audiobooks.collections.v1.<profile>).
   "harbor.audiobooks.collections.v1",
+  // What the last sync with a book's server held: bookmarks per book, imported listening
+  // sessions, and this install's id at the server (so its own sessions never count twice).
+  "harbor.audiobooks.server-bookmarks.v1",
+  "harbor.audiobooks.server-sessions.v1",
+  "harbor.audiobooks.server-device.v1",
+  // Audiobook bookmarks (harbor.audiobooks.bookmarks.v1.<profile>), kept on this device.
+  "harbor.audiobooks.bookmarks.v1",
+  // Audiobook server sign-ins (Audiobookshelf); their tokens live in the secret store.
+  "harbor.audiobooks.servers.v1",
+  // Audiobook bookmarks (harbor.audiobooks.bookmarks.v1.<profile>), kept on this device.
+  "harbor.audiobooks.bookmarks.v1",
+  "harbor.audiobooks.stats.v1",
   // Home-server connections (tokens stay in secrets.json), auto-download series and kids' quiz stars.
   "harbor.media-server.connections.v1",
   "harbor.auto-download.v1",
