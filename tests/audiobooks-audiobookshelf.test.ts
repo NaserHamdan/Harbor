@@ -99,7 +99,7 @@ test("an expanded item becomes the shared shape with files as chapters and book 
   assert.equal(book.source, "audiobookshelf");
   assert.deepEqual(book.authors, ["Frank Herbert"]);
   assert.deepEqual(book.narrators, ["Scott Brick", "Simon Vance"]);
-  assert.deepEqual(book.series, [{ name: "Dune", sequence: "1" }]);
+  assert.deepEqual(book.series, [{ name: "Dune", sequence: "1", id: "se1" }]);
   assert.equal(book.cover, `${ORIGIN}/api/items/li_1/cover?ts=1700`);
   assert.equal(book.chapters?.length, 2);
   const [one, two] = book.chapters!;

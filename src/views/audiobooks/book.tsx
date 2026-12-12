@@ -17,13 +17,18 @@ import { chapterList } from "@/lib/audiobooks/book-mode/chapters";
 import { playBook, playBookAt, toggleBook, useBookMode } from "@/lib/audiobooks/book-mode/player";
 import { chapterRows, rowAt, rowProgress, type ChapterRow } from "@/lib/audiobooks/chapter-rows";
 import {
+  audiobookSummary,
   bookSecondsLeft,
   loadAudiobook,
   rememberAudiobook,
   type AudiobookSummary,
 } from "@/lib/audiobooks/library";
+import { parseServerBookId } from "@/lib/audiobooks/server-ids";
+import type { Audiobook, AudiobookSeriesEntry } from "@/lib/audiobooks/types";
+import { CollectionMenu } from "./collection-menu";
+import { useLocalLibrary } from "./folders";
+import { useSeriesBooks, type AudiobookShelf } from "./shelves";
 import { readAlongId } from "@/lib/audiobooks/read-along";
-import type { Audiobook } from "@/lib/audiobooks/types";
 import { audiobookSwitch, subscribeAudiobookPreferences } from "@/lib/audiobooks/preferences";
 import {
   bookRecap,
@@ -36,6 +41,7 @@ import { BookSearch } from "./book-search";
 import { ReadAlongPanel } from "./read-along";
 import {
   AudiobookCover,
+  AudiobookRail,
   clockLabel,
   formatLength,
   useBookProgressMap,
@@ -49,7 +55,30 @@ type Load =
 
 const DESCRIPTION_PREVIEW = 420;
 
-export function AudiobookPage({ bookId }: { bookId: string }) {
+/** The shelf for one of the book's series: the server's series, else the folder books'. */
+export function seriesShelfOf(
+  book: Pick<Audiobook, "id" | "libraryId">,
+  entry: AudiobookSeriesEntry,
+): Extract<AudiobookShelf, { kind: "series" }> {
+  const parsed = parseServerBookId(book.id);
+  return parsed && entry.id && book.libraryId
+    ? {
+        kind: "series",
+        name: entry.name,
+        server: { serverId: parsed.serverId, libraryId: book.libraryId, seriesId: entry.id },
+      }
+    : { kind: "series", name: entry.name };
+}
+
+export function AudiobookPage({
+  bookId,
+  onOpenShelf,
+  onOpenBook,
+}: {
+  bookId: string;
+  onOpenShelf: (shelf: AudiobookShelf) => void;
+  onOpenBook: (book: AudiobookSummary) => void;
+}) {
   const t = useT();
   const scrollRef = useRef<HTMLElement | null>(null);
   useScrollMemory(`audiobooks:${bookId}`, scrollRef);
@@ -175,6 +204,22 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
             {header && header.authors.length > 0 && (
               <p className="text-[15px] text-ink">{header.authors.join(", ")}</p>
             )}
+            {header?.series && header.series.length > 0 && (
+              <p className="flex flex-wrap gap-x-3 gap-y-1 text-[13.5px] text-ink-muted">
+                {header.series.map((entry) => (
+                  <button
+                    key={entry.name}
+                    type="button"
+                    onClick={() => onOpenShelf(seriesShelfOf(header, entry))}
+                    className="underline-offset-2 hover:text-ink hover:underline"
+                  >
+                    {entry.sequence
+                      ? t("audiobooks.inSeries", { name: entry.name, number: entry.sequence })
+                      : entry.name}
+                  </button>
+                ))}
+              </p>
+            )}
             {narrators.length > 0 && (
               <p className="line-clamp-2 text-[13px] text-ink-muted">
                 {t("audiobooks.readBy", { names: narrators.slice(0, 6).join(", ") })}
@@ -229,6 +274,7 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
                   {t("audiobooks.startOver")}
                 </button>
               )}
+              {header && <CollectionMenu book={book ?? header} />}
               {canReadAlong && (
                 <button
                   type="button"
@@ -296,6 +342,14 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
 
         {load.status === "loading" && (
           <Loader2 size={22} className="animate-spin text-ink-subtle motion-reduce:animate-none" />
+        )}
+
+        {header?.series?.[0] && (
+          <MoreInSeries
+            shelf={seriesShelfOf(header, header.series[0])}
+            bookId={bookId}
+            onOpen={onOpenBook}
+          />
         )}
 
         {canReadAlong && book && <BookSearch book={book} onJump={playFrom} />}
@@ -391,6 +445,31 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
         </div>
       </div>
     </main>
+  );
+}
+
+function MoreInSeries({
+  shelf,
+  bookId,
+  onOpen,
+}: {
+  shelf: Extract<AudiobookShelf, { kind: "series" }>;
+  bookId: string;
+  onOpen: (book: AudiobookSummary) => void;
+}) {
+  const t = useT();
+  const local = useLocalLibrary();
+  const folderBooks = useMemo(() => local.books.map(audiobookSummary), [local.books]);
+  const { books } = useSeriesBooks(shelf, folderBooks);
+  const others = books?.filter((entry) => entry.book.id !== bookId) ?? null;
+  if (others && others.length === 0) return null;
+  return (
+    <AudiobookRail
+      title={t("audiobooks.moreInSeries", { name: shelf.name })}
+      scrollKey={`audiobooks:series:${bookId}`}
+      items={others ? others.map((entry) => ({ book: entry.book })) : null}
+      onOpen={onOpen}
+    />
   );
 }
 

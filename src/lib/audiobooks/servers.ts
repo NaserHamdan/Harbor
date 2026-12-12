@@ -2,6 +2,7 @@ import { activeProfileId } from "@/lib/active-profile-id";
 import { durableSetItem } from "@/lib/durable-store";
 import { mediaServerConnections, mediaServerToken } from "@/lib/media-server/connections";
 import { getSecret, setSecret } from "@/lib/secret-store";
+import type { AudiobookSummary } from "./library";
 import type { BookProgress } from "./progress";
 import { SERVER_KINDS, type AudiobookServerKind } from "./server-ids";
 import type { Audiobook } from "./types";
@@ -34,6 +35,24 @@ export type AudiobookServer = {
 };
 
 export type AudiobookServerLibrary = { id: string; name: string };
+
+/** A series at the server, with its books in series order when the list includes them. */
+export type AudiobookServerSeries = {
+  id: string;
+  libraryId: string;
+  name: string;
+  books: AudiobookSummary[];
+};
+
+/** A collection at the server, with its books in the server's order. */
+export type AudiobookServerCollection = {
+  id: string;
+  libraryId: string;
+  name: string;
+  books: AudiobookSummary[];
+  createdAt: number;
+  updatedAt: number;
+};
 
 /** A bookmark as the server keeps it: book-wide seconds and a title. */
 export type ServerBookmark = { itemId: string; time: number; title: string; createdAt: number };
@@ -82,6 +101,33 @@ export type AudiobookServerProvider = {
   progressList(server: AudiobookServer): Promise<{ itemId: string; updatedAt: number }[]>;
   pushProgress(server: AudiobookServer, book: Audiobook, entry: BookProgress): Promise<void>;
   signOut(server: AudiobookServer): Promise<void>;
+  // Series and collections; a server kind without them leaves these out.
+  /** Series with the most recently added books first, `offset` series in. */
+  seriesPage?(
+    server: AudiobookServer,
+    libraryId: string,
+    offset: number,
+    signal?: AbortSignal,
+  ): Promise<AudiobookServerSeries[]>;
+  /** Every book of one series, in series order. */
+  seriesBooks?(
+    server: AudiobookServer,
+    libraryId: string,
+    seriesId: string,
+    signal?: AbortSignal,
+  ): Promise<Audiobook[]>;
+  collections?(server: AudiobookServer): Promise<AudiobookServerCollection[]>;
+  /** Errors carry the HTTP `status`; 403 means the account may not make collections. */
+  createCollection?(
+    server: AudiobookServer,
+    collection: { libraryId: string; name: string; itemIds: string[] },
+  ): Promise<{ id: string }>;
+  updateCollection?(
+    server: AudiobookServer,
+    collectionId: string,
+    change: { name?: string; add: string[]; remove: string[] },
+  ): Promise<void>;
+  deleteCollection?(server: AudiobookServer, collectionId: string): Promise<void>;
   /** Optional: kinds without bookmarks or sessions leave those local. */
   bookmarks?: {
     list(server: AudiobookServer): Promise<ServerBookmark[]>;

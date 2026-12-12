@@ -343,3 +343,83 @@ fn covers_prefer_folder_art_for_folders_and_own_art_for_files() {
         )))
     );
 }
+
+#[test]
+fn series_folder_names_give_the_book_its_place() {
+    assert_eq!(leading_sequence("Vol 2 - Title").as_deref(), Some("2"));
+    assert_eq!(leading_sequence("Book 03. Title").as_deref(), Some("3"));
+    assert_eq!(leading_sequence("1.5 - Novella").as_deref(), Some("1.5"));
+    assert_eq!(leading_sequence("4 - Title").as_deref(), Some("4"));
+    assert_eq!(leading_sequence("Volume 7").as_deref(), Some("7"));
+    assert_eq!(leading_sequence("1984"), None);
+    assert_eq!(leading_sequence("2001 - A Space Odyssey"), None);
+    assert_eq!(leading_sequence("Bookshop Tales"), None);
+    assert_eq!(leading_sequence("Dune"), None);
+}
+
+#[test]
+fn series_come_from_tags_then_grouping_then_the_folder_layout() {
+    let root = Path::new("/books");
+    let tagged = group_books(
+        root,
+        vec![file(
+            "/books/Dune.m4b",
+            &[
+                ("title", "Dune"),
+                ("series", "Dune Chronicles"),
+                ("series-part", "1"),
+            ],
+        )],
+    );
+    assert_eq!(
+        build_book(root, &tagged[0]).series,
+        vec![LocalSeries {
+            name: "Dune Chronicles".into(),
+            sequence: Some("1".into()),
+        }]
+    );
+    let grouped = group_books(
+        root,
+        vec![file(
+            "/books/Mort.m4b",
+            &[("grouping", "Discworld #4; Death #1")],
+        )],
+    );
+    assert_eq!(
+        build_book(root, &grouped[0]).series,
+        vec![
+            LocalSeries {
+                name: "Discworld".into(),
+                sequence: Some("4".into()),
+            },
+            LocalSeries {
+                name: "Death".into(),
+                sequence: Some("1".into()),
+            },
+        ]
+    );
+    let laid_out = group_books(
+        root,
+        vec![
+            file(
+                "/books/Terry Goodkind/Sword of Truth/Vol 1 - Wizards First Rule/01.mp3",
+                &[],
+            ),
+            file(
+                "/books/Terry Goodkind/Sword of Truth/Vol 1 - Wizards First Rule/02.mp3",
+                &[],
+            ),
+            file("/books/Terry Goodkind/Stone of Tears/01.mp3", &[]),
+        ],
+    );
+    let series: Vec<Vec<LocalSeries>> = laid_out
+        .iter()
+        .map(|draft| build_book(root, draft).series)
+        .collect();
+    assert!(series.contains(&vec![LocalSeries {
+        name: "Sword of Truth".into(),
+        sequence: Some("1".into()),
+    }]));
+    // Author/Title is two levels, not a series.
+    assert!(series.contains(&Vec::new()));
+}
