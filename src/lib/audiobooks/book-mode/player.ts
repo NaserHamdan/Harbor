@@ -31,6 +31,8 @@ export const SKIP_BACK_SECONDS = 15;
 export const SKIP_FORWARD_SECONDS = 30;
 /** Position is saved this often while playing, and on every pause. */
 export const PROGRESS_SAVE_INTERVAL_MS = 10_000;
+/** Positions this close to the saved one count as unchanged. */
+const UNCHANGED_OFFSET_SECONDS = 1;
 export const BOOK_SPEED_MIN = 0.5;
 export const BOOK_SPEED_MAX = 3;
 
@@ -135,6 +137,18 @@ function saveProgress(settled: boolean): void {
   );
   const finished =
     state.finished || isBookFinished(chapters, state.chapterIndex, state.position, state.duration);
+  // A save that changes nothing keeps the old time, so closing or switching away from a
+  // paused book never outdates a position another device has saved since.
+  const saved = readBookProgress(book.id, bookProfile || undefined);
+  if (
+    saved &&
+    saved.chapterId === chapter.id &&
+    Math.abs(saved.offset - state.position) < UNCHANGED_OFFSET_SECONDS &&
+    saved.finished === finished &&
+    saved.speed === state.speed
+  ) {
+    return;
+  }
   saveBookProgress(
     {
       bookId: book.id,
