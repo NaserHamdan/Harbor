@@ -14,6 +14,7 @@ import {
   Moon,
   RotateCcw,
   RotateCw,
+  Users,
 } from "lucide-react";
 import { AnchoredMenu } from "@/components/anchored-menu";
 import { MusicGlyph } from "@/components/icons/music-glyph";
@@ -46,7 +47,9 @@ import {
   subscribeAudiobookPreferences,
   type AudiobookSwitch,
 } from "@/lib/audiobooks/preferences";
+import { leaveBookRoom, useBookRoom } from "@/lib/audiobooks/together/book-room";
 import { AudiobookCover, clockLabel } from "@/views/audiobooks/shared";
+import { BookTogetherItems } from "./book-together";
 import {
   BOOK_SPEEDS,
   speedLabel,
@@ -64,7 +67,7 @@ const DOCK_HEIGHT = 76;
 const ICON_BUTTON =
   "music-dock-icon grid h-11 w-11 shrink-0 place-items-center text-ink-muted transition-colors duration-200 ease-out";
 
-type Menu = "speed" | "sleep" | "chapters" | "bookmarks" | null;
+type Menu = "speed" | "sleep" | "chapters" | "bookmarks" | "together" | null;
 
 /**
  * The player bar while an audiobook owns it. Music keeps its own dock; exactly one of the
@@ -79,6 +82,11 @@ export function BookDock() {
   const speedButton = useRef<HTMLButtonElement | null>(null);
   const sleepButton = useRef<HTMLButtonElement | null>(null);
   const chaptersButton = useRef<HTMLButtonElement | null>(null);
+  const togetherButton = useRef<HTMLButtonElement | null>(null);
+  const togetherOn = useSyncExternalStore(subscribeAudiobookPreferences, () =>
+    audiobookSwitch("listenTogether"),
+  );
+  const bookRoom = useBookRoom();
   const bookmarksButton = useRef<HTMLButtonElement | null>(null);
   const [menu, setMenu] = useState<Menu>(null);
   const [nowPlaying, setNowPlaying] = useState(false);
@@ -93,6 +101,11 @@ export function BookDock() {
   const closeNowPlaying = useCallback(() => setNowPlaying(false), []);
 
   useEffect(() => trackViewportBottom(), []);
+
+  // Turning the preview off, or closing the book, ends any book room.
+  useEffect(() => {
+    if ((!togetherOn || !book) && bookRoom.room) leaveBookRoom();
+  }, [togetherOn, book, bookRoom.room]);
 
   // A video takes the screen and the speakers; the book waits where it was.
   useEffect(() => {
@@ -278,6 +291,20 @@ export function BookDock() {
             <Moon size={18} aria-hidden="true" />
             {sleepLeft !== null && <span>{clockLabel(sleepLeft)}</span>}
           </button>
+          {togetherOn && (
+            <button
+              ref={togetherButton}
+              type="button"
+              onClick={() => toggle("together")}
+              aria-haspopup="menu"
+              aria-expanded={menu === "together"}
+              aria-label={t("audiobooks.together")}
+              title={t("audiobooks.together")}
+              className={`${ICON_BUTTON} ${bookRoom.room ? "music-dock-icon-on" : ""}`}
+            >
+              <Users size={18} aria-hidden="true" />
+            </button>
+          )}
           <button
             ref={chaptersButton}
             type="button"
@@ -336,7 +363,22 @@ export function BookDock() {
         <SwitchItem name="smartRewind" label={t("audiobooks.smartRewind")} />
         <SwitchItem name="voiceBoost" label={t("audiobooks.voiceBoost")} />
         <SwitchItem name="skipSilence" label={t("audiobooks.skipSilence")} />
+        <div role="separator" className="my-1 h-px shrink-0 bg-edge-soft" />
+        <SwitchItem name="listenTogether" label={t("audiobooks.listenTogetherSwitch")} />
+        <SwitchItem name="recap" label={t("audiobooks.recapSwitch")} />
       </DockMenu>
+
+      {togetherOn && (
+        <DockMenu
+          anchorRef={togetherButton}
+          open={menu === "together"}
+          onClose={closeMenu}
+          label={t("audiobooks.together")}
+          width={280}
+        >
+          <BookTogetherItems />
+        </DockMenu>
+      )}
 
       <DockMenu
         anchorRef={sleepButton}
@@ -459,7 +501,9 @@ function DockMenu({
   useEffect(() => {
     if (!open) return;
     const frame = requestAnimationFrame(() => {
-      const items = menuRef.current?.querySelectorAll<HTMLButtonElement>("[role='menuitemradio']");
+      const items = menuRef.current?.querySelectorAll<HTMLButtonElement>(
+        "[role='menuitemradio'], [role='menuitemcheckbox'], [role='menuitem']",
+      );
       const chosen = menuRef.current?.querySelector<HTMLButtonElement>(
         "[role='menuitemradio'][aria-checked='true']",
       );
@@ -515,7 +559,7 @@ function SwitchItem({ name, label }: { name: AudiobookSwitch; label: string }) {
       aria-checked={on}
       onClick={() => {
         setAudiobookSwitch(name, !on);
-        if (name !== "smartRewind") refreshBookFilters();
+        if (name === "voiceBoost" || name === "skipSilence") refreshBookFilters();
       }}
     >
       <span aria-hidden="true">{on ? <MusicGlyph name="check" size={16} /> : null}</span>
