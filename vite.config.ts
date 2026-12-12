@@ -135,6 +135,7 @@ export default defineConfig(({ mode }) => {
           "api.graphql.imdb.com",
           "openlibrary.org",
           "covers.openlibrary.org",
+          "librivox.org",
           "www.googleapis.com",
           "www.wikidata.org",
           "api.deepseek.com",
