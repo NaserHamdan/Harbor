@@ -3,6 +3,7 @@ import {
   mediaServerRequest,
   normalizeServerOrigin,
 } from "@/lib/media-server/transport";
+import { audiobookSummary } from "./library";
 import { LIBRIVOX_PAGE_SIZE } from "./librivox";
 import type { BookProgress } from "./progress";
 import {
@@ -12,7 +13,9 @@ import {
   serverBookId,
   setAudiobookServerTokens,
   type AudiobookServer,
+  type AudiobookServerCollection,
   type AudiobookServerLibrary,
+  type AudiobookServerSeries,
   type AudiobookServerProvider,
   type ServerTokens,
 } from "./servers";
@@ -54,6 +57,7 @@ type RawChapter = { id?: number; title?: string | null; start?: number | null; e
 
 export type RawLibraryItem = {
   id?: string;
+  libraryId?: string;
   mediaType?: string;
   updatedAt?: number;
   media?: {
@@ -107,6 +111,7 @@ function seriesOf(metadata: RawMetadata): Audiobook["series"] {
     .map((entry) => ({
       name: entry.name?.trim() ?? "",
       sequence: entry.sequence?.trim() || undefined,
+      ...(entry.id ? { id: entry.id } : {}),
     }))
     .filter((entry) => entry.name);
   if (out.length > 0) return out;
@@ -234,6 +239,7 @@ export function audiobookshelfBook(
     language: metadata.language?.trim() || undefined,
     genres: names(metadata.genres ?? []),
     ...(series ? { series } : {}),
+    ...(item.libraryId ? { libraryId: item.libraryId } : {}),
     durationSec: finite(media.duration) && media.duration > 0 ? media.duration : undefined,
     chapterCount:
       chapters?.length ??
@@ -593,6 +599,155 @@ async function pushProgress(
   });
 }
 
+type RawSeriesEntry = { id?: string; name?: string | null; books?: RawLibraryItem[] | null };
+
+type RawCollection = {
+  id?: string;
+  libraryId?: string;
+  name?: string | null;
+  books?: RawLibraryItem[] | null;
+  lastUpdate?: number | null;
+  createdAt?: number | null;
+};
+
+function bookList(
+  server: AudiobookServer,
+  items: RawLibraryItem[] | null | undefined,
+): Audiobook[] {
+  return (items ?? [])
+    .map((item) => audiobookshelfBook(server, item))
+    .filter((book): book is Audiobook => !!book);
+}
+
+/** A series from `GET /api/libraries/<id>/series`; null without an id or a name. */
+export function audiobookshelfSeries(
+  server: AudiobookServer,
+  libraryId: string,
+  raw: RawSeriesEntry,
+): AudiobookServerSeries | null {
+  const name = raw.name?.trim();
+  if (!raw.id || !name) return null;
+  return {
+    id: raw.id,
+    libraryId,
+    name,
+    books: bookList(server, raw.books).map((book) => audiobookSummary(book)),
+  };
+}
+
+/** A collection from `GET /api/collections`; null without an id or a library. */
+export function audiobookshelfCollection(
+  server: AudiobookServer,
+  raw: RawCollection,
+): AudiobookServerCollection | null {
+  if (!raw.id || !raw.libraryId) return null;
+  return {
+    id: raw.id,
+    libraryId: raw.libraryId,
+    name: raw.name?.trim() || "",
+    books: bookList(server, raw.books).map((book) => ({
+      ...audiobookSummary(book),
+      libraryId: book.libraryId ?? raw.libraryId,
+    })),
+    createdAt: finite(raw.createdAt) ? raw.createdAt : 0,
+    updatedAt: finite(raw.lastUpdate) ? raw.lastUpdate : 0,
+  };
+}
+
+async function seriesPage(
+  server: AudiobookServer,
+  libraryId: string,
+  offset: number,
+): Promise<AudiobookServerSeries[]> {
+  const query = new URLSearchParams({
+    limit: String(LIBRIVOX_PAGE_SIZE),
+    page: String(Math.floor(Math.max(0, offset) / LIBRIVOX_PAGE_SIZE)),
+    sort: "lastBookAdded",
+    desc: "1",
+    minified: "1",
+  });
+  const body = await request<{ results?: RawSeriesEntry[] }>(
+    server,
+    `api/libraries/${encodeURIComponent(libraryId)}/series?${query}`,
+  );
+  return (body?.results ?? [])
+    .map((entry) => audiobookshelfSeries(server, libraryId, entry))
+    .filter((entry): entry is AudiobookServerSeries => !!entry);
+}
+
+/** The library filter for one series: `series.` and the id in base64. */
+export function seriesFilter(seriesId: string): string {
+  const bytes = new TextEncoder().encode(seriesId);
+  return `series.${btoa(String.fromCharCode(...bytes))}`;
+}
+
+async function seriesBooks(
+  server: AudiobookServer,
+  libraryId: string,
+  seriesId: string,
+): Promise<Audiobook[]> {
+  const query = new URLSearchParams({
+    filter: seriesFilter(seriesId),
+    sort: "sequence",
+    limit: "200",
+    page: "0",
+    minified: "1",
+  });
+  const body = await request<{ results?: RawLibraryItem[] }>(
+    server,
+    `api/libraries/${encodeURIComponent(libraryId)}/items?${query}`,
+  );
+  return bookList(server, body?.results);
+}
+
+async function collections(server: AudiobookServer): Promise<AudiobookServerCollection[]> {
+  const body = await request<{ collections?: RawCollection[] }>(server, "api/collections");
+  return (body?.collections ?? [])
+    .map((entry) => audiobookshelfCollection(server, entry))
+    .filter((entry): entry is AudiobookServerCollection => !!entry);
+}
+
+async function createCollection(
+  server: AudiobookServer,
+  collection: { libraryId: string; name: string; itemIds: string[] },
+): Promise<{ id: string }> {
+  const body = await request<RawCollection>(server, "api/collections", {
+    method: "POST",
+    body: { libraryId: collection.libraryId, name: collection.name, books: collection.itemIds },
+  });
+  if (!body?.id) throw new Error("Audiobookshelf did not return the new collection");
+  return { id: body.id };
+}
+
+async function updateCollection(
+  server: AudiobookServer,
+  collectionId: string,
+  change: { name?: string; add: string[]; remove: string[] },
+): Promise<void> {
+  const path = `api/collections/${encodeURIComponent(collectionId)}`;
+  if (change.name !== undefined)
+    await request(server, path, { method: "PATCH", body: { name: change.name } });
+  if (change.add.length > 0)
+    await request(server, `${path}/batch/add`, { method: "POST", body: { books: change.add } });
+  if (change.remove.length > 0)
+    await request(server, `${path}/batch/remove`, {
+      method: "POST",
+      body: { books: change.remove },
+    });
+}
+
+async function deleteCollection(server: AudiobookServer, collectionId: string): Promise<void> {
+  try {
+    await request(server, `api/collections/${encodeURIComponent(collectionId)}`, {
+      method: "DELETE",
+    });
+  } catch (error) {
+    // Already gone counts as deleted.
+    if (error instanceof MediaServerHttpError && error.status === 404) return;
+    throw error;
+  }
+}
+
 async function signOut(server: AudiobookServer): Promise<void> {
   const tokens = audiobookServerTokens(server);
   if (!tokens?.refreshToken) return;
@@ -612,4 +767,10 @@ export const audiobookshelfProvider: AudiobookServerProvider = {
   progressList,
   pushProgress,
   signOut,
+  seriesPage,
+  seriesBooks,
+  collections,
+  createCollection,
+  updateCollection,
+  deleteCollection,
 };

@@ -24,7 +24,13 @@ import {
 } from "@/lib/audiobooks/preferences";
 import { audiobookServerProvider } from "@/lib/audiobooks/server-providers";
 import { pullServerProgress } from "@/lib/audiobooks/server-sync";
-import type { AudiobookServer, AudiobookServerLibrary } from "@/lib/audiobooks/servers";
+import { syncAudiobookCollections } from "@/lib/audiobooks/collection-sync";
+import { groupSeries } from "@/lib/audiobooks/series";
+import type {
+  AudiobookServer,
+  AudiobookServerLibrary,
+  AudiobookServerSeries,
+} from "@/lib/audiobooks/servers";
 import { AudiobookPage } from "./audiobooks/book";
 import {
   AudiobookFolders,
@@ -39,6 +45,12 @@ import {
   useRememberedAudiobooks,
 } from "./audiobooks/shared";
 import { useAudiobookServers } from "./audiobooks/servers";
+import {
+  ShelfPage,
+  ShelfRail,
+  useAudiobookCollections,
+  type AudiobookShelf,
+} from "./audiobooks/shelves";
 
 const SEARCH_DELAY_MS = 350;
 /** Positions synced from another device are looked up at most this many at a time. */
@@ -148,7 +160,11 @@ export function AudiobooksView() {
   useEffect(() => {
     if (!browsing || !serverKey) return;
     void pullServerProgress().then((books) => books.forEach((book) => rememberAudiobook(book)));
+    void syncAudiobookCollections();
   }, [browsing, serverKey]);
+  const [shelf, setShelf] = useSessionState<AudiobookShelf | null>("audiobooks.shelf", null);
+  const closeShelf = useCallback(() => setShelf(null), [setShelf]);
+  const collections = useAudiobookCollections();
   const [query, setQuery] = useSessionState("audiobooks.query", "");
   const [term, setTerm] = useState(query.trim());
   useEffect(() => {
@@ -157,6 +173,7 @@ export function AudiobooksView() {
   }, [query]);
 
   const localBooks = useMemo(() => local.books.map(audiobookSummary), [local.books]);
+  const localSeries = useMemo(() => groupSeries(localBooks), [localBooks]);
   const localMatches = useMemo(
     () => (term ? searchLocalAudiobooks(local.books, term).map(audiobookSummary) : []),
     [local.books, term],
@@ -201,6 +218,14 @@ export function AudiobooksView() {
       openAudiobook(book.id);
     },
     [openAudiobook],
+  );
+  // From a book page, a series opens as a page of its own above it, so Back returns there.
+  const openShelf = useCallback(
+    (next: AudiobookShelf) => {
+      setShelf(next);
+      if (audiobookId) openAudiobook();
+    },
+    [audiobookId, openAudiobook, setShelf],
   );
 
   return (
@@ -328,6 +353,18 @@ export function AudiobooksView() {
                   onOpen={open}
                 />
               )}
+              {collections.length > 0 && (
+                <ShelfRail
+                  title={t("audiobooks.collections")}
+                  scrollKey="audiobooks:collections"
+                  shelves={collections.map((collection) => ({
+                    key: collection.id,
+                    name: collection.name,
+                    books: collection.books,
+                  }))}
+                  onOpen={(id) => setShelf({ kind: "collection", id })}
+                />
+              )}
               {folders.length > 0 && (localBooks.length > 0 || local.scannedAt === 0) && (
                 <AudiobookRail
                   title={t("audiobooks.yourBooks")}
@@ -340,8 +377,28 @@ export function AudiobooksView() {
                   onOpen={open}
                 />
               )}
+              {localSeries.length > 0 && (
+                <ShelfRail
+                  title={t("audiobooks.seriesInFolders")}
+                  scrollKey="audiobooks:local-series"
+                  shelves={localSeries.map((entry) => ({
+                    key: entry.key,
+                    name: entry.name,
+                    books: entry.books.map((item) => item.book),
+                  }))}
+                  onOpen={(key) => {
+                    const found = localSeries.find((entry) => entry.key === key);
+                    if (found) setShelf({ kind: "series", name: found.name });
+                  }}
+                />
+              )}
               {liveServers.map((server) => (
-                <ServerLibraries key={server.id} server={server} onOpen={open} />
+                <ServerLibraries
+                  key={server.id}
+                  server={server}
+                  onOpen={open}
+                  onOpenShelf={setShelf}
+                />
               ))}
               {!enabled ? null : latest.state?.error && latest.state.items.length === 0 ? (
                 <LoadError onRetry={latest.retry} />
@@ -359,7 +416,31 @@ export function AudiobooksView() {
           )}
         </div>
       </main>
-      {audiobookId && <AudiobookPage key={audiobookId} bookId={audiobookId} />}
+      {shelf && (
+        <main
+          data-audiobooks-page
+          hidden={!!audiobookId}
+          className="flex-1 overflow-y-auto overflow-x-hidden bg-canvas pb-20"
+        >
+          <div className="flex w-full flex-col gap-9 px-12 pt-24">
+            <ShelfPage
+              shelf={shelf}
+              folderBooks={localBooks}
+              active={!audiobookId && browsing}
+              onClose={closeShelf}
+              onOpenBook={open}
+            />
+          </div>
+        </main>
+      )}
+      {audiobookId && (
+        <AudiobookPage
+          key={audiobookId}
+          bookId={audiobookId}
+          onOpenShelf={openShelf}
+          onOpenBook={open}
+        />
+      )}
     </>
   );
 }
@@ -467,9 +548,11 @@ function SearchResults({
 function ServerLibraries({
   server,
   onOpen,
+  onOpenShelf,
 }: {
   server: AudiobookServer;
   onOpen: (book: AudiobookSummary) => void;
+  onOpenShelf: (shelf: AudiobookShelf) => void;
 }) {
   const t = useT();
   const [libraries, setLibraries] = useState<AudiobookServerLibrary[] | null>(null);
@@ -515,6 +598,17 @@ function ServerLibraries({
           onOpen={onOpen}
         />
       ))}
+      {libraries.map((library) => (
+        <ServerSeriesRail
+          key={`series:${library.id}`}
+          server={server}
+          library={library}
+          title={t("audiobooks.seriesOn", {
+            name: libraries.length === 1 ? server.name : library.name || server.name,
+          })}
+          onOpenShelf={onOpenShelf}
+        />
+      ))}
     </>
   );
 }
@@ -556,6 +650,73 @@ function ServerLibraryRail({
       items={paged.state ? paged.state.items.map((book) => ({ book })) : null}
       onOpen={onOpen}
       onEndReached={paged.more}
+    />
+  );
+}
+
+function ServerSeriesRail({
+  server,
+  library,
+  title,
+  onOpenShelf,
+}: {
+  server: AudiobookServer;
+  library: AudiobookServerLibrary;
+  title: string;
+  onOpenShelf: (shelf: AudiobookShelf) => void;
+}) {
+  const [series, setSeries] = useState<AudiobookServerSeries[] | null>(null);
+  const [done, setDone] = useState(false);
+  const loading = useRef(false);
+  const page = useCallback(
+    (offset: number) => {
+      const load = audiobookServerProvider(server.kind).seriesPage;
+      if (!load || loading.current) return;
+      loading.current = true;
+      load(server, library.id, offset)
+        .then((found) => {
+          setSeries((current) => {
+            const seen = new Set((current ?? []).map((entry) => entry.id));
+            return [...(current ?? []), ...found.filter((entry) => !seen.has(entry.id))];
+          });
+          if (found.length < LIBRIVOX_PAGE_SIZE) setDone(true);
+        })
+        .catch(() => {
+          setSeries((current) => current ?? []);
+          setDone(true);
+        })
+        .finally(() => {
+          loading.current = false;
+        });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [server.id, server.origin, library.id],
+  );
+  useEffect(() => {
+    setSeries(null);
+    setDone(false);
+    page(0);
+  }, [page]);
+  if (series !== null && series.length === 0) return null;
+  return (
+    <ShelfRail
+      title={title}
+      scrollKey={`audiobooks:${server.id}:${library.id}:series`}
+      shelves={
+        series
+          ? series.map((entry) => ({ key: entry.id, name: entry.name, books: entry.books }))
+          : null
+      }
+      onOpen={(id) => {
+        const found = series?.find((entry) => entry.id === id);
+        if (found)
+          onOpenShelf({
+            kind: "series",
+            name: found.name,
+            server: { serverId: server.id, libraryId: library.id, seriesId: found.id },
+          });
+      }}
+      onEndReached={done || !series ? undefined : () => page(series.length)}
     />
   );
 }

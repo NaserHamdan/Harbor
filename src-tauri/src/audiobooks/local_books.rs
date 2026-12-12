@@ -16,7 +16,7 @@ const IMAGE_EXTENSIONS: [&str; 5] = ["jpg", "jpeg", "png", "webp", "gif"];
 /// Sidecar covers, best first; any other lone image in the folder is the last resort.
 const COVER_STEMS: [&str; 4] = ["cover", "folder", "front", "poster"];
 const DISC_PREFIXES: [&str; 5] = ["disc", "disk", "cd", "part", "pt"];
-const KEPT_TAGS: [&str; 14] = [
+const KEPT_TAGS: [&str; 19] = [
     "title",
     "album",
     "artist",
@@ -31,7 +31,15 @@ const KEPT_TAGS: [&str; 14] = [
     "track",
     "disc",
     "language",
+    // Series and the book's place in it, read under the same names Audiobookshelf reads.
+    "series",
+    "mvnm",
+    "series-part",
+    "mvin",
+    "grouping",
 ];
+/// Words before a book's number in a series folder: `Vol 2 - Title`, `Book 3. Title`.
+const SEQUENCE_PREFIXES: [&str; 5] = ["volume", "vol.", "vol", "book", "#"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -58,6 +66,16 @@ pub struct LocalAudiobookChapter {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+pub struct LocalSeries {
+    pub name: String,
+    /// The book's place in the series, as written (`2`, `1.5`); None when unknown.
+    #[cfg_attr(test, ts(optional = nullable))]
+    pub sequence: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
 pub struct LocalAudiobook {
     /// A hash of the book's path; the frontend prefixes it with `local:`.
     pub id: String,
@@ -73,6 +91,8 @@ pub struct LocalAudiobook {
     pub genres: Vec<String>,
     #[cfg_attr(test, ts(optional = nullable))]
     pub language: Option<String>,
+    /// From the series tags, else from an `Author/Series/Title` folder layout.
+    pub series: Vec<LocalSeries>,
     /// An image Harbor copied into its cache, so the WebView may show it.
     #[cfg_attr(test, ts(optional = nullable))]
     pub cover: Option<String>,
@@ -500,10 +520,99 @@ pub fn build_book(root: &Path, draft: &BookDraft) -> LocalAudiobook {
         description: common_tag(files, &["description", "synopsis", "comment"]),
         genres: names(common_tag(files, &["genre"])),
         language: common_tag(files, &["language"]),
+        series: book_series(root, draft),
         cover: None,
         duration_sec: chapters.iter().map(|chapter| chapter.duration_sec).sum(),
         chapters,
     }
+}
+
+/// `Vol 2 - Title`, `Book 3. Title`, `4 - Title`: the leading number of a book folder's
+/// name, the way Audiobookshelf reads a series folder's books.
+pub fn leading_sequence(name: &str) -> Option<String> {
+    let lower = name.trim().to_lowercase();
+    let prefixed = SEQUENCE_PREFIXES
+        .iter()
+        .find_map(|prefix| lower.strip_prefix(prefix))
+        .map(|rest| rest.trim_start_matches([' ', '.', '_']));
+    let rest = prefixed.unwrap_or(&lower);
+    let number: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
+    let number = number.trim_end_matches('.');
+    let whole = number.split('.').next().unwrap_or_default();
+    if whole.is_empty() {
+        return None;
+    }
+    let after = rest[number.len()..].trim_start_matches('.');
+    let separated = after.starts_with([' ', '-', '_', ')', ']']);
+    // Without `Vol`/`Book` in front, only a short number followed by a separator counts, so
+    // `1984` or `2001 - A Space Odyssey` keep their names.
+    if prefixed.is_none() && (!separated || whole.len() > 3) {
+        return None;
+    }
+    if prefixed.is_some() && !(after.is_empty() || separated) {
+        return None;
+    }
+    let trimmed = number.trim_start_matches('0');
+    Some(if trimmed.is_empty() || trimmed.starts_with('.') {
+        format!("0{trimmed}")
+    } else {
+        trimmed.to_string()
+    })
+}
+
+/// `Name #2; Other #1` from a `grouping` tag, as Audiobookshelf writes it.
+fn grouping_series(value: &str) -> Vec<LocalSeries> {
+    value
+        .split(';')
+        .filter_map(|part| {
+            let part = part.trim();
+            let (name, sequence) = match part.rsplit_once('#') {
+                Some((name, sequence)) if !sequence.trim().is_empty() => {
+                    (name.trim(), Some(sequence.trim().to_string()))
+                }
+                _ => (part, None),
+            };
+            (!name.is_empty()).then(|| LocalSeries {
+                name: name.to_string(),
+                sequence,
+            })
+        })
+        .collect()
+}
+
+/// Tags win; otherwise a book two folders below the chosen one (`Author/Series/Title`)
+/// belongs to the middle folder, numbered by its own name.
+fn book_series(root: &Path, draft: &BookDraft) -> Vec<LocalSeries> {
+    let files = &draft.files;
+    if let Some(name) = common_tag(files, &["series", "mvnm"]).filter(|name| !name.is_empty()) {
+        let sequence = common_tag(files, &["series-part", "mvin"])
+            .filter(|value| !value.is_empty())
+            .or_else(|| leading_sequence(&stem(&draft.path)));
+        return vec![LocalSeries { name, sequence }];
+    }
+    if let Some(grouping) = common_tag(files, &["grouping"]) {
+        let series = grouping_series(&grouping);
+        if !series.is_empty() {
+            return series;
+        }
+    }
+    let Ok(inside) = draft.path.strip_prefix(root) else {
+        return Vec::new();
+    };
+    let parts: Vec<String> = inside
+        .components()
+        .map(|part| part.as_os_str().to_string_lossy().trim().to_string())
+        .collect();
+    if parts.len() < 3 || parts[parts.len() - 2].is_empty() {
+        return Vec::new();
+    }
+    vec![LocalSeries {
+        name: parts[parts.len() - 2].clone(),
+        sequence: leading_sequence(&stem(&draft.path)),
+    }]
 }
 
 /// Where the book's cover comes from. A folder book prefers an image beside its files;

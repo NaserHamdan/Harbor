@@ -14,7 +14,8 @@ use std::sync::OnceLock;
 use std::time::{Duration, UNIX_EPOCH};
 use tauri::Manager;
 
-const CACHE_VERSION: u32 = 1;
+// 2: the series tags joined the kept tags.
+const CACHE_VERSION: u32 = 2;
 const PROBE_TIMEOUT: Duration = Duration::from_secs(30);
 const COVER_TIMEOUT: Duration = Duration::from_secs(20);
 const PARALLEL_PROBES: usize = 4;
@@ -390,7 +391,7 @@ async fn scan(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::audiobooks::local_books::{LocalAudiobookChapter, LocalChapterMark};
+    use crate::audiobooks::local_books::{LocalAudiobookChapter, LocalChapterMark, LocalSeries};
     use ts_rs::TS;
 
     #[test]
@@ -402,6 +403,7 @@ mod tests {
             LocalAudiobook::decl(&cfg),
             LocalAudiobookChapter::decl(&cfg),
             LocalChapterMark::decl(&cfg),
+            LocalSeries::decl(&cfg),
         ];
         crate::ipc_bindings::check("audiobooks-ipc.ts", "src/audiobooks/local.rs", &decls);
     }

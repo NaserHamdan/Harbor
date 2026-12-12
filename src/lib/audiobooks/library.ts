@@ -21,6 +21,8 @@ export type AudiobookSummary = Pick<
   | "durationSec"
   | "chapterCount"
   | "recording"
+  | "series"
+  | "libraryId"
 >;
 
 export type ContinueEntry = { book: AudiobookSummary; progress: BookProgress };
@@ -43,6 +45,8 @@ export function audiobookSummary(book: Audiobook | AudiobookSummary): AudiobookS
     durationSec: book.durationSec,
     chapterCount: book.chapterCount,
     ...(book.recording ? { recording: true } : {}),
+    ...(book.series?.length ? { series: book.series } : {}),
+    ...(book.libraryId ? { libraryId: book.libraryId } : {}),
   };
 }
 
