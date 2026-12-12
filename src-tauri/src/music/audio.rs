@@ -17,6 +17,32 @@ pub fn book_speed(value: f64) -> f64 {
     dsp::bounded(value, BOOK_SPEED_MIN, BOOK_SPEED_MAX, 1.0)
 }
 
+/// Speech filters a listener can turn on for books. They never touch music.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct BookFilters {
+    /// Evens out quiet and loud narration so every word stays audible.
+    pub voice_boost: bool,
+    /// Shortens pauses longer than about 0.7 s.
+    pub skip_silence: bool,
+}
+
+impl BookFilters {
+    pub fn chain(&self) -> Vec<String> {
+        let mut filters = Vec::new();
+        if self.skip_silence {
+            filters.push(
+                "silenceremove=stop_periods=-1:stop_duration=0.7:stop_threshold=-45dB:stop_silence=0.25"
+                    .to_string(),
+            );
+        }
+        if self.voice_boost {
+            filters.push("speechnorm=e=6.25:r=0.0001:l=1".to_string());
+        }
+        filters
+    }
+}
+
 /// A chapter marker embedded in one audiobook file (M4B, chaptered MP3).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,7 +73,10 @@ pub fn chapter_marks(
                 .map(|value| value.trim().to_string())
                 .filter(|value| !value.is_empty())
                 .unwrap_or_else(|| format!("Chapter {}", index + 1));
-            Some(BookChapterMark { title, start_seconds: start })
+            Some(BookChapterMark {
+                title,
+                start_seconds: start,
+            })
         })
         .collect();
     marks.sort_by(|a, b| a.start_seconds.total_cmp(&b.start_seconds));
@@ -84,6 +113,9 @@ pub struct MusicAudioSettings {
     pub pitch: f64,
     pub broadcast_enabled: bool,
     pub broadcast_device: String,
+    /// Set only on the copy a book plays with (`for_book`); never saved.
+    #[serde(skip)]
+    pub book_filters: BookFilters,
 }
 
 impl Default for MusicAudioSettings {
@@ -112,6 +144,7 @@ impl Default for MusicAudioSettings {
             pitch: 0.0,
             broadcast_enabled: false,
             broadcast_device: "auto".into(),
+            book_filters: BookFilters::default(),
         }
     }
 }
@@ -179,10 +212,11 @@ impl MusicAudioSettings {
 
     /// The settings a book plays with: the listener's output, EQ and volume, at the
     /// book's own speed with pitch correction so voices never turn into chipmunks.
-    pub fn for_book(&self, speed: f64) -> Self {
+    pub fn for_book(&self, speed: f64, filters: BookFilters) -> Self {
         let mut settings = self.clone();
         settings.speed = book_speed(speed);
         settings.keep_pitch = true;
+        settings.book_filters = filters;
         settings
     }
 
@@ -195,8 +229,10 @@ impl MusicAudioSettings {
     }
 
     pub fn filter(&self) -> String {
+        // Book speech filters run first, ahead of the listener's EQ, and even when DSP is
+        // bypassed, because they change what is heard rather than how it is coloured.
         if self.dsp_bypass {
-            return String::new();
+            return lavfi(self.book_filters.chain());
         }
         let mut filters = Vec::new();
         let mut preamp = self.preamp_db;
@@ -257,11 +293,17 @@ impl MusicAudioSettings {
                 "aformat=channel_layouts=stereo,pan=stereo|c0={left:.3}*c0|c1={right:.3}*c1"
             ));
         }
-        if filters.is_empty() {
-            String::new()
-        } else {
-            format!("lavfi=[{}]", filters.join(","))
-        }
+        let mut chain = self.book_filters.chain();
+        chain.extend(filters);
+        lavfi(chain)
+    }
+}
+
+fn lavfi(filters: Vec<String>) -> String {
+    if filters.is_empty() {
+        String::new()
+    } else {
+        format!("lavfi=[{}]", filters.join(","))
     }
 }
 
@@ -315,12 +357,53 @@ mod tests {
         let mut settings = MusicAudioSettings::default();
         settings.speed = 2.5;
         assert_eq!(settings.clone().normalized().speed, 1.6);
-        let book = settings.for_book(2.5);
+        let plain = BookFilters::default();
+        let book = settings.for_book(2.5, plain);
         assert_eq!(book.speed, 2.5);
         assert!(book.keep_pitch);
-        assert_eq!(settings.for_book(9.0).speed, 3.0);
-        assert_eq!(settings.for_book(0.1).speed, 0.5);
-        assert_eq!(settings.for_book(f64::NAN).speed, 1.0);
+        assert_eq!(settings.for_book(9.0, plain).speed, 3.0);
+        assert_eq!(settings.for_book(0.1, plain).speed, 0.5);
+        assert_eq!(settings.for_book(f64::NAN, plain).speed, 1.0);
+    }
+
+    #[test]
+    fn book_speech_filters_run_first_and_survive_bypass() {
+        let mut settings = MusicAudioSettings::default();
+        let filters = BookFilters {
+            voice_boost: true,
+            skip_silence: true,
+        };
+        assert_eq!(settings.filter(), "", "music never gets speech filters");
+        let book = settings.for_book(1.0, filters);
+        let chain = book.filter();
+        assert!(chain.starts_with("lavfi=[silenceremove="), "{chain}");
+        assert!(chain.contains(",speechnorm="), "{chain}");
+        settings.preamp_db = -3.0;
+        let chain = settings.for_book(1.0, filters).filter();
+        assert!(
+            chain.contains("speechnorm=e=6.25:r=0.0001:l=1,volume=-3.00dB"),
+            "{chain}"
+        );
+        settings.dsp_bypass = true;
+        let chain = settings
+            .for_book(
+                1.0,
+                BookFilters {
+                    voice_boost: true,
+                    ..plain()
+                },
+            )
+            .filter();
+        assert_eq!(chain, "lavfi=[speechnorm=e=6.25:r=0.0001:l=1]");
+        let saved = serde_json::to_value(settings.for_book(1.0, filters)).expect("json");
+        assert!(
+            saved.get("bookFilters").is_none(),
+            "book filters are never saved"
+        );
+    }
+
+    fn plain() -> BookFilters {
+        BookFilters::default()
     }
 
     #[test]
@@ -331,14 +414,26 @@ mod tests {
         assert_eq!(
             marks,
             vec![
-                BookChapterMark { title: "One".into(), start_seconds: 0.0 },
-                BookChapterMark { title: "Two".into(), start_seconds: 60.0 },
-                BookChapterMark { title: "Chapter 2".into(), start_seconds: 120.0 },
+                BookChapterMark {
+                    title: "One".into(),
+                    start_seconds: 0.0
+                },
+                BookChapterMark {
+                    title: "Two".into(),
+                    start_seconds: 60.0
+                },
+                BookChapterMark {
+                    title: "Chapter 2".into(),
+                    start_seconds: 120.0
+                },
             ]
         );
         assert!(chapter_marks(2, |_| (None, Some(f64::NAN))).is_empty());
         assert!(chapter_marks(-4, |_| (None, Some(0.0))).is_empty());
-        assert_eq!(chapter_marks(i64::MAX, |_| (None, Some(1.0))).len(), BOOK_CHAPTER_LIMIT);
+        assert_eq!(
+            chapter_marks(i64::MAX, |_| (None, Some(1.0))).len(),
+            BOOK_CHAPTER_LIMIT
+        );
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! Audiobook "book mode": a chapter plays through the same engine as music, so only one
 //! of them ever owns the output. The book's speed, pitch correction and chapter markers
 //! live here; queueing, progress and sync live in `src/lib/audiobooks/book-mode/`.
-use super::super::audio::{book_speed, BookChapterMark};
+use super::super::audio::{book_speed, BookChapterMark, BookFilters};
 use super::super::{m3u, MusicState, MusicStream, MusicTrack, ACTIVE_MODULE, ACTIVE_STREAM};
 
 /// Every audiobook chapter carries this connector, which keeps it out of music history,
@@ -43,6 +43,7 @@ pub async fn music_book_play(
     track: MusicTrack,
     speed: f64,
     volume: Option<f64>,
+    filters: Option<BookFilters>,
 ) -> Result<f64, String> {
     let stream = chapter_stream(&track)?;
     let request = state.begin_play_request();
@@ -59,7 +60,21 @@ pub async fn music_book_play(
     if !state.is_current_play_request(request) {
         return Ok(book_speed(speed));
     }
-    apply_book_speed(&state, speed).await
+    let applied = apply_book_speed(&state, speed).await?;
+    if let Some(filters) = filters.filter(|filters| *filters != BookFilters::default()) {
+        // A filter the engine rejects must not stop the chapter: it plays unfiltered.
+        let _ = apply_book_filters(&state, filters).await;
+    }
+    Ok(applied)
+}
+
+/// Voice boost and skip silence for the playing book.
+#[tauri::command]
+pub async fn music_book_filters(
+    state: tauri::State<'_, MusicState>,
+    filters: BookFilters,
+) -> Result<(), String> {
+    apply_book_filters(&state, filters).await
 }
 
 #[tauri::command]
@@ -99,6 +114,19 @@ async fn apply_book_speed(state: &MusicState, speed: f64) -> Result<f64, String>
             .await?;
             Ok(applied.as_f64().unwrap_or_else(|| book_speed(speed)))
         }
+        _ => Err("No audiobook is playing".to_string()),
+    }
+}
+
+async fn apply_book_filters(state: &MusicState, filters: BookFilters) -> Result<(), String> {
+    match state.active_engine() {
+        ACTIVE_STREAM => state.engine.set_book_filters(filters).await,
+        ACTIVE_MODULE => m3u::module_request_async(serde_json::json!({
+            "command": "mpv_book_filters", "deck": 0,
+            "voiceBoost": filters.voice_boost, "skipSilence": filters.skip_silence
+        }))
+        .await
+        .map(|_| ()),
         _ => Err("No audiobook is playing".to_string()),
     }
 }

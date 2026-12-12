@@ -57,4 +57,7 @@ export default {
   "audiobooks.noFolderBooks": "आपके फ़ोल्डर में कोई ऑडियोबुक नहीं मिली।",
   "audiobooks.showRecording": "रिकॉर्ड हो रही किताबें दिखाएँ",
   "audiobooks.recording": "रिकॉर्ड हो रही है",
+  "audiobooks.smartRewind": "रुकने के बाद स्मार्ट रिवाइंड",
+  "audiobooks.voiceBoost": "आवाज़ बूस्ट",
+  "audiobooks.skipSilence": "चुप्पी छोड़ें",
 };

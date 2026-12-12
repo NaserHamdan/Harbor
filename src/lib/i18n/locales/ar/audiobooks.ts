@@ -56,4 +56,7 @@ export default {
   "audiobooks.noFolderBooks": "لم يُعثر على كتب صوتية في مجلداتك.",
   "audiobooks.showRecording": "إظهار الكتب قيد التسجيل",
   "audiobooks.recording": "قيد التسجيل",
+  "audiobooks.smartRewind": "إرجاع ذكي بعد الإيقاف المؤقت",
+  "audiobooks.voiceBoost": "تعزيز الصوت",
+  "audiobooks.skipSilence": "تخطي الصمت",
 };

@@ -38,8 +38,13 @@ export function registerAudiobookProgressSection(): void {
  * Saves a position locally every time and queues it for the account on pause, chapter
  * change, finish or close (`settled`), otherwise at most once a minute.
  */
-export function saveBookProgress(entry: BookProgress, settled: boolean, now = Date.now()): void {
-  if (!writeBookProgress(entry)) return;
+export function saveBookProgress(
+  entry: BookProgress,
+  settled: boolean,
+  now = Date.now(),
+  profileId?: string,
+): void {
+  if (!writeBookProgress(entry, profileId)) return;
   if (!settled && now - lastMarkedAt < SYNC_PUSH_INTERVAL_MS) return;
   lastMarkedAt = now;
   markSectionDirty("audiobooks");

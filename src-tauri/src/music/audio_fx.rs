@@ -126,14 +126,7 @@ mod tests {
             bpm: 120.0,
         };
         assert_eq!(fx.delay_ms(), 500.0);
-        assert_eq!(
-            MusicFx {
-                beats: 0.25,
-                ..fx
-            }
-            .delay_ms(),
-            125.0
-        );
+        assert_eq!(MusicFx { beats: 0.25, ..fx }.delay_ms(), 125.0);
     }
 
     #[test]
@@ -160,7 +153,10 @@ mod tests {
             MusicFxKind::Spiral,
             MusicFxKind::Wide,
         ] {
-            let fx = MusicFx { kind, ..MusicFx::OFF };
+            let fx = MusicFx {
+                kind,
+                ..MusicFx::OFF
+            };
             for filter in fx.filters() {
                 let name = filter.split('=').next().unwrap_or_default();
                 assert!(

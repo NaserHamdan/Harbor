@@ -56,4 +56,7 @@ export default {
   "audiobooks.noFolderBooks": "在你的文件夹中没有找到有声书。",
   "audiobooks.showRecording": "显示正在录制的书",
   "audiobooks.recording": "正在录制",
+  "audiobooks.smartRewind": "暂停后智能回退",
+  "audiobooks.voiceBoost": "人声增强",
+  "audiobooks.skipSilence": "跳过静音",
 };

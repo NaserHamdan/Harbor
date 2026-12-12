@@ -58,4 +58,7 @@ export default {
   "audiobooks.noFolderBooks": "No se encontraron audiolibros en tus carpetas.",
   "audiobooks.showRecording": "Mostrar libros en grabación",
   "audiobooks.recording": "En grabación",
+  "audiobooks.smartRewind": "Retroceso inteligente tras una pausa",
+  "audiobooks.voiceBoost": "Realce de voz",
+  "audiobooks.skipSilence": "Saltar silencios",
 };

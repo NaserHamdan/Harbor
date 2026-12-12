@@ -59,4 +59,7 @@ export default {
   "audiobooks.noFolderBooks": "Tidak ada buku audio di folder Anda.",
   "audiobooks.showRecording": "Tampilkan buku yang sedang direkam",
   "audiobooks.recording": "Sedang direkam",
+  "audiobooks.smartRewind": "Putar mundur pintar setelah jeda",
+  "audiobooks.voiceBoost": "Penguat suara",
+  "audiobooks.skipSilence": "Lewati hening",
 };

@@ -22,6 +22,7 @@ pub(super) struct MusicSession {
     /// Set while this session plays an audiobook: its speed outlives every audio
     /// settings push, and a new session always starts as music again.
     pub(super) book_speed: Option<f64>,
+    pub(super) book_filters: crate::music::audio::BookFilters,
 }
 
 pub(super) struct DeckPlay<'a> {
@@ -145,6 +146,7 @@ impl MusicDeck {
             connector_id,
             spectrum,
             book_speed: None,
+            book_filters: Default::default(),
         });
         Ok(())
     }
@@ -166,6 +168,29 @@ impl MusicDeck {
             .map_err(|error| format!("Audiobook speed: {error}"))?;
         session.book_speed = Some(speed);
         Ok(speed)
+    }
+
+    /// Turns the book's speech filters on or off; reapplies the audio chain at once.
+    pub(super) async fn set_book_filters(
+        &self,
+        filters: crate::music::audio::BookFilters,
+        settings: &MusicAudioSettings,
+        meter: bool,
+    ) -> Result<(), String> {
+        let mut slot = self.inner.lock().await;
+        let Some(session) = slot.as_mut() else {
+            return Err("No audiobook is playing".to_string());
+        };
+        let Some(speed) = session.book_speed else {
+            return Err("No audiobook is playing".to_string());
+        };
+        session.book_filters = filters;
+        core_setup::apply_music_audio(
+            &session.mpv,
+            &settings.for_book(speed, filters),
+            &settings.device,
+            meter,
+        )
     }
 
     pub(super) async fn book_chapters(&self) -> Vec<crate::music::audio::BookChapterMark> {

@@ -57,4 +57,7 @@ export default {
   "audiobooks.noFolderBooks": "Không tìm thấy sách nói nào trong thư mục của bạn.",
   "audiobooks.showRecording": "Hiện sách đang được thu âm",
   "audiobooks.recording": "Đang thu âm",
+  "audiobooks.smartRewind": "Tua lại thông minh sau khi tạm dừng",
+  "audiobooks.voiceBoost": "Tăng cường giọng nói",
+  "audiobooks.skipSilence": "Bỏ qua khoảng lặng",
 };

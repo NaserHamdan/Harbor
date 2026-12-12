@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Gauge, ListOrdered, Moon, RotateCcw, RotateCw } from "lucide-react";
 import { AnchoredMenu } from "@/components/anchored-menu";
 import { MusicGlyph } from "@/components/icons/music-glyph";
@@ -15,6 +23,7 @@ import {
   nextBookChapter,
   playBookAt,
   previousBookChapter,
+  refreshBookFilters,
   seekBook,
   setBookSleepTimer,
   setBookSpeed,
@@ -30,12 +39,18 @@ import {
   sleepRemainingSeconds,
   type SleepTimerChoice,
 } from "@/lib/audiobooks/book-mode/sleep-timer";
+import {
+  audiobookSwitch,
+  setAudiobookSwitch,
+  subscribeAudiobookPreferences,
+  type AudiobookSwitch,
+} from "@/lib/audiobooks/preferences";
 import { AudiobookCover, clockLabel } from "@/views/audiobooks/shared";
 import "@/components/music/music-dock.css";
 import "@/components/music/music-dock-overflow.css";
 
 const DOCK_HEIGHT = 76;
-export const BOOK_SPEEDS = [0.75, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3] as const;
+export const BOOK_SPEEDS = [0.5, 0.75, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3] as const;
 
 const ICON_BUTTON =
   "music-dock-icon grid h-11 w-11 shrink-0 place-items-center text-ink-muted transition-colors duration-200 ease-out";
@@ -323,6 +338,10 @@ export function BookDock() {
             {speedLabel(speed)}
           </MenuItem>
         ))}
+        <div role="separator" className="my-1 h-px shrink-0 bg-edge-soft" />
+        <SwitchItem name="smartRewind" label={t("audiobooks.smartRewind")} />
+        <SwitchItem name="voiceBoost" label={t("audiobooks.voiceBoost")} />
+        <SwitchItem name="skipSilence" label={t("audiobooks.skipSilence")} />
       </DockMenu>
 
       <DockMenu
@@ -417,7 +436,9 @@ function DockMenu({
     if (!open) return;
     const frame = requestAnimationFrame(() => {
       const items = menuRef.current?.querySelectorAll<HTMLButtonElement>("[role='menuitemradio']");
-      const chosen = menuRef.current?.querySelector<HTMLButtonElement>("[aria-checked='true']");
+      const chosen = menuRef.current?.querySelector<HTMLButtonElement>(
+        "[role='menuitemradio'][aria-checked='true']",
+      );
       (chosen ?? items?.[0])?.focus({ preventScroll: false });
     });
     return () => cancelAnimationFrame(frame);
@@ -455,6 +476,25 @@ function MenuItem({
     >
       <span aria-hidden="true">{selected ? <MusicGlyph name="check" size={16} /> : null}</span>
       {children}
+    </button>
+  );
+}
+
+/** A listening switch kept on this device; voice boost and skip silence apply at once. */
+function SwitchItem({ name, label }: { name: AudiobookSwitch; label: string }) {
+  const on = useSyncExternalStore(subscribeAudiobookPreferences, () => audiobookSwitch(name));
+  return (
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={on}
+      onClick={() => {
+        setAudiobookSwitch(name, !on);
+        if (name !== "smartRewind") refreshBookFilters();
+      }}
+    >
+      <span aria-hidden="true">{on ? <MusicGlyph name="check" size={16} /> : null}</span>
+      {label}
     </button>
   );
 }

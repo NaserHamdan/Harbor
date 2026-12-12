@@ -2103,6 +2103,7 @@ pub fn run() {
             music::music_engine_seek,
             music::music_book_play,
             music::music_book_speed,
+            music::music_book_filters,
             music::music_book_chapters,
             audiobooks::local::audiobooks_local_scan,
             #[cfg(feature = "music")]

@@ -59,4 +59,7 @@ export default {
   "audiobooks.noFolderBooks": "W Twoich folderach nie znaleziono audiobooków.",
   "audiobooks.showRecording": "Pokaż książki w trakcie nagrywania",
   "audiobooks.recording": "W trakcie nagrywania",
+  "audiobooks.smartRewind": "Inteligentne cofanie po pauzie",
+  "audiobooks.voiceBoost": "Wzmocnienie głosu",
+  "audiobooks.skipSilence": "Pomijaj ciszę",
 };

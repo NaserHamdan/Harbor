@@ -60,4 +60,7 @@ export default {
   "audiobooks.noFolderBooks": "In deinen Ordnern wurden keine Hörbücher gefunden.",
   "audiobooks.showRecording": "Bücher in Aufnahme anzeigen",
   "audiobooks.recording": "Wird aufgenommen",
+  "audiobooks.smartRewind": "Intelligentes Zurückspulen nach einer Pause",
+  "audiobooks.voiceBoost": "Stimmverstärkung",
+  "audiobooks.skipSilence": "Stille überspringen",
 };

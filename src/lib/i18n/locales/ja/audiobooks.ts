@@ -58,4 +58,7 @@ export default {
   "audiobooks.noFolderBooks": "フォルダにオーディオブックが見つかりませんでした。",
   "audiobooks.showRecording": "録音中の本を表示",
   "audiobooks.recording": "録音中",
+  "audiobooks.smartRewind": "一時停止後にスマート巻き戻し",
+  "audiobooks.voiceBoost": "ボイスブースト",
+  "audiobooks.skipSilence": "無音をスキップ",
 };

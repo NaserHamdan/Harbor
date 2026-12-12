@@ -59,4 +59,7 @@ export default {
   "audiobooks.noFolderBooks": "Klasörlerinde sesli kitap bulunamadı.",
   "audiobooks.showRecording": "Kaydı süren kitapları göster",
   "audiobooks.recording": "Kaydediliyor",
+  "audiobooks.smartRewind": "Duraklatmadan sonra akıllı geri sarma",
+  "audiobooks.voiceBoost": "Ses güçlendirme",
+  "audiobooks.skipSilence": "Sessizliği atla",
 };
