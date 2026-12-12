@@ -171,9 +171,13 @@ function page(offset: number): Record<string, string> {
   };
 }
 
-/** Newest catalogued books first. The feed has no popularity order. */
+/**
+ * Newest catalogued books first. The feed has no popularity order. Without `since` the
+ * newest ids are projects still being recorded, with no files or cover yet; `since` keeps
+ * only catalogued (finished) books. The feed rejects `since` together with `author`.
+ */
 export function libriVoxLatest(offset: number, signal?: AbortSignal): Promise<Audiobook[]> {
-  return query({ ...page(offset), sort_order: "desc" }, signal);
+  return query({ ...page(offset), since: "1", sort_order: "desc" }, signal);
 }
 
 /**

@@ -40,6 +40,7 @@ test("latest asks the feed for one page of newest JSON records with covers", asy
     assert.equal(call.searchParams.get("format"), "json");
     assert.equal(call.searchParams.get("coverart"), "1");
     assert.equal(call.searchParams.get("sort_order"), "desc");
+    assert.equal(call.searchParams.get("since"), "1", "only finished books");
     assert.equal(call.searchParams.get("limit"), String(librivox.LIBRIVOX_PAGE_SIZE));
     assert.equal(call.searchParams.get("offset"), "64");
     assert.equal(call.searchParams.get("extended"), null, "lists skip the heavy section data");
