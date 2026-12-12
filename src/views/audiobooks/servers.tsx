@@ -108,6 +108,7 @@ export function AudiobookServers({ servers }: { servers: AudiobookServer[] }) {
           {t("audiobooks.servers")}
         </h3>
         <p className="text-[13px] text-ink-subtle">{t("audiobooks.serversHint")}</p>
+        <p className="text-[13px] text-ink-subtle">{t("audiobooks.absSyncHint")}</p>
       </div>
       {servers.length > 0 && (
         <ul className="flex flex-col gap-1">

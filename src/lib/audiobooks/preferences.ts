@@ -1,13 +1,22 @@
 import { setItemWithRecovery } from "@/lib/storage-recovery";
 
 /** Listening switches kept on this device. Every one is off until the listener turns it on. */
-export type AudiobookSwitch = "showRecording" | "smartRewind" | "voiceBoost" | "skipSilence";
+export type AudiobookSwitch =
+  | "showRecording"
+  | "smartRewind"
+  | "voiceBoost"
+  | "skipSilence"
+  | "listenTogether"
+  | "recap";
 
 const KEYS: Record<AudiobookSwitch, string> = {
   showRecording: "harbor.audiobooks.showRecording.v1",
   smartRewind: "harbor.audiobooks.smartRewind.v1",
   voiceBoost: "harbor.audiobooks.voiceBoost.v1",
   skipSilence: "harbor.audiobooks.skipSilence.v1",
+  // Previews: each shows its UI only once switched on.
+  listenTogether: "harbor.audiobooks.listenTogether.v1",
+  recap: "harbor.audiobooks.recap.v1",
 };
 const listeners = new Set<() => void>();
 
