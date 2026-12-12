@@ -33,6 +33,7 @@ type RawBook = {
   url_librivox?: string | null;
   url_iarchive?: string | null;
   url_zip_file?: string | null;
+  url_text_source?: string | null;
   coverart_jpg?: string | null;
   coverart_thumbnail?: string | null;
   authors?: RawAuthor[] | null;
@@ -148,6 +149,7 @@ export function libriVoxBook(raw: RawBook): Audiobook | null {
     chapterCount: chapters?.length ?? toNumber(raw.num_sections),
     chapters,
     pageUrl: secure(raw.url_librivox),
+    textSource: secure(raw.url_text_source),
     // The zip of all chapters is published when a project is catalogued.
     recording: !raw.url_zip_file?.trim() || undefined,
   };
