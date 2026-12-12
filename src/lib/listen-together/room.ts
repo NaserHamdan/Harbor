@@ -12,6 +12,12 @@ export const LISTEN_ROOM_LENGTH = LISTEN_ROOM_PREFIX.length + LISTEN_ROOM_BODY;
 
 const RELAY_MAX = 8;
 
+/**
+ * Audiobook rooms share the listen code space shape (8 characters) under their own
+ * prefix, so a music client never mistakes a book room for a music one and the reverse.
+ */
+export const BOOK_ROOM_PREFIX = "LB";
+
 export function generateListenRoomCode(): RoomCode {
   let out = LISTEN_ROOM_PREFIX;
   const buf = new Uint32Array(LISTEN_ROOM_BODY);
@@ -34,9 +40,27 @@ export function isListenRoomCode(code: string): boolean {
   return /^[A-Z0-9]+$/.test(code);
 }
 
+export function generateBookRoomCode(): RoomCode {
+  return BOOK_ROOM_PREFIX + generateListenRoomCode().slice(LISTEN_ROOM_PREFIX.length);
+}
+
+export function normalizeBookRoomCode(input: string): RoomCode {
+  const bare = input.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const body = bare.startsWith(BOOK_ROOM_PREFIX) ? bare.slice(BOOK_ROOM_PREFIX.length) : bare;
+  return (BOOK_ROOM_PREFIX + body).slice(0, LISTEN_ROOM_LENGTH);
+}
+
+export function isBookRoomCode(code: string): boolean {
+  return (
+    code.length === LISTEN_ROOM_LENGTH &&
+    code.startsWith(BOOK_ROOM_PREFIX) &&
+    /^[A-Z0-9]+$/.test(code)
+  );
+}
+
 /** A watch room is anything the relay accepts that is not one of ours. */
 export function isWatchRoomCode(code: string): boolean {
-  if (isListenRoomCode(code)) return false;
+  if (isListenRoomCode(code) || isBookRoomCode(code)) return false;
   return code.length >= 4 && code.length <= RELAY_MAX && /^[A-Z0-9]+$/.test(code);
 }
 

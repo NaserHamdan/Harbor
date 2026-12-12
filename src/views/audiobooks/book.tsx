@@ -1,5 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpenText, Check, Loader2, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  BookOpenText,
+  Check,
+  History,
+  Loader2,
+  Pause,
+  Play,
+  RotateCcw,
+  Volume2,
+} from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useScrollMemory } from "@/lib/view";
 import { BookmarkList, useBookmarks } from "@/components/audiobooks/bookmark-list";
@@ -15,6 +24,14 @@ import {
 } from "@/lib/audiobooks/library";
 import { readAlongId } from "@/lib/audiobooks/read-along";
 import type { Audiobook } from "@/lib/audiobooks/types";
+import { audiobookSwitch, subscribeAudiobookPreferences } from "@/lib/audiobooks/preferences";
+import {
+  bookRecap,
+  cleanRecapSummary,
+  RECAP_REPLAY_SECONDS,
+  recapSummarizer,
+  type BookRecap,
+} from "@/lib/audiobooks/recap";
 import { BookSearch } from "./book-search";
 import { ReadAlongPanel } from "./read-along";
 import {
@@ -90,6 +107,12 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
     !!progress && !progress.finished && (progress.offset > 0 || progress.chapterIndex > 0);
   const left = bookSecondsLeft(chapters, progress);
   const narrators = book?.narrators ?? [];
+  const recapOn = useSyncExternalStore(subscribeAudiobookPreferences, () =>
+    audiobookSwitch("recap"),
+  );
+  // Read once per page visit: resuming moves updatedAt on, which would hide the card mid-read.
+  const [openedAt] = useState(() => Date.now());
+  const recap = recapOn && !loaded ? bookRecap(chapters, progress, openedAt) : null;
   const canReadAlong = !!book && !!readAlongId(book);
   const readingAlong = reading && canReadAlong;
 
@@ -224,6 +247,9 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
                 </span>
               )}
             </div>
+            {recap && book && (
+              <RecapCard book={book} recap={recap} onReplay={() => start(recap.replayFrom)} />
+            )}
             {(playError || (loaded && mode.phase === "error" && mode.error)) && (
               <p role="alert" className="text-[13px] text-danger">
                 {playError ?? mode.error}
@@ -365,5 +391,71 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
         </div>
       </div>
     </main>
+  );
+}
+
+/** "Previously": where the listener stopped and when, plus a summary once one is wired in. */
+function RecapCard({
+  book,
+  recap,
+  onReplay,
+}: {
+  book: Audiobook;
+  recap: BookRecap;
+  onReplay: () => void;
+}) {
+  const t = useT();
+  const [summary, setSummary] = useState<string | null>(null);
+  const { chapterIndex, chapterTitle } = recap;
+  const offset = recap.replayFrom.offset;
+  useEffect(() => {
+    const summarize = recapSummarizer();
+    if (!summarize) return;
+    const controller = new AbortController();
+    summarize(
+      {
+        bookId: book.id,
+        title: book.title,
+        authors: book.authors,
+        chapterIndex,
+        chapterTitle,
+        offset,
+      },
+      controller.signal,
+    )
+      .then((text) => {
+        if (!controller.signal.aborted) setSummary(cleanRecapSummary(text));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [book.id, book.title, book.authors, chapterIndex, chapterTitle, offset]);
+
+  const chapter = chapterTitle || t("audiobooks.chapterNumber", { number: chapterIndex + 1 });
+  const date = new Date(recap.lastListenedAt).toLocaleDateString(undefined, {
+    month: "long",
+    day: "numeric",
+  });
+  return (
+    <section
+      aria-label={t("audiobooks.recapTitle")}
+      className="mt-1 flex max-w-[620px] flex-col gap-2 rounded-xl border border-edge-soft bg-elevated/40 p-4"
+    >
+      <h2 className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wider text-ink-muted">
+        <History size={15} aria-hidden="true" />
+        {t("audiobooks.recapTitle")}
+      </h2>
+      <p className="text-[14px] text-ink">{t("audiobooks.recapWhere", { chapter, date })}</p>
+      {summary && <p className="text-[13.5px] leading-relaxed text-ink-muted">{summary}</p>}
+      <div>
+        <button
+          type="button"
+          onClick={onReplay}
+          className="flex h-10 items-center gap-2 rounded-full border border-edge-soft bg-elevated/40 px-4 text-[13px] text-ink transition-colors hover:bg-elevated/70"
+        >
+          <RotateCcw size={15} aria-hidden="true" />
+          {t("audiobooks.recapReplay", { minutes: RECAP_REPLAY_SECONDS / 60 })}
+        </button>
+      </div>
+    </section>
   );
 }
