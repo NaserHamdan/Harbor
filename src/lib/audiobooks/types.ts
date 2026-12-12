@@ -1,7 +1,7 @@
 // The shape every audiobook source returns, so the player and the screens never
 // need to know where a book came from.
 
-export type AudiobookSourceKind = "librivox" | "local" | "audiobookshelf";
+export type AudiobookSourceKind = "librivox" | "local" | "audiobookshelf" | "jellyfin" | "plex";
 
 export type AudiobookSource = {
   id: string;

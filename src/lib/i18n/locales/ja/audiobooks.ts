@@ -62,9 +62,6 @@ export default {
   "audiobooks.voiceBoost": "ボイスブースト",
   "audiobooks.skipSilence": "無音をスキップ",
   "audiobooks.abs": "Audiobookshelf",
-  "audiobooks.absHint":
-    "自分の Audiobookshelf サーバーにサインインすると、その本をここで再生できます。再生位置はサーバーと双方向に同期され、他のデバイスでも続きから聴けます。",
-  "audiobooks.absAdd": "Audiobookshelf にサインイン",
   "audiobooks.absAnother": "別のサーバーにサインイン",
   "audiobooks.absServer": "サーバーのアドレス",
   "audiobooks.absUsername": "ユーザー名",
@@ -84,4 +81,23 @@ export default {
   "audiobooks.absNewest": "最近追加",
   "audiobooks.onServer": "{name} 内",
   "audiobooks.serverLoadError": "{name} に接続できません。",
+  "audiobooks.jellyfin": "Jellyfin",
+  "audiobooks.plex": "Plex",
+  "audiobooks.servers": "オーディオブックサーバー",
+  "audiobooks.serversHint":
+    "自分の Audiobookshelf、Jellyfin、Plex サーバーにサインインすると、その本をここで再生できます。再生位置はサーバーと双方向で同期され、ほかのデバイスでも続きから聴けます。",
+  "audiobooks.serverAdd": "サーバーにサインイン",
+  "audiobooks.serverKind": "サーバーの種類",
+  "audiobooks.serverLine": "{kind} · {status}",
+  "audiobooks.jfInvalid": "Jellyfin サーバーではないか、バージョン 10.9 より古いようです。",
+  "audiobooks.plexSignIn": "Plex でサインイン",
+  "audiobooks.plexWaiting": "ブラウザで Plex のサインインを完了してください。",
+  "audiobooks.plexPick": "オーディオブックがあるサーバーを選んでください。",
+  "audiobooks.plexNoServers": "この Plex アカウントには Harbor で使えるサーバーがありません。",
+  "audiobooks.plexFailed": "Plex のサインインが完了しませんでした。もう一度お試しください。",
+  "audiobooks.plexRefused": "その Plex サーバーはこのアカウントを受け付けませんでした。",
+  "audiobooks.useHomeServer": "ホームサーバーの {name} を使う",
+  "audiobooks.linkedHomeServer": "ホームサーバーのサインインを使用",
+  "audiobooks.linkedSignedOut":
+    "ホームサーバーのサインインが使えなくなりました。設定で直してから、このサーバーを削除して追加し直してください。",
 };

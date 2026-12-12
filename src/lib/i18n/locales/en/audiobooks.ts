@@ -63,9 +63,6 @@ export default {
   "audiobooks.voiceBoost": "Voice boost",
   "audiobooks.skipSilence": "Skip silence",
   "audiobooks.abs": "Audiobookshelf",
-  "audiobooks.absHint":
-    "Sign in to your own Audiobookshelf server to play its books here. Your listening position syncs with the server both ways, so other devices pick up where you stopped.",
-  "audiobooks.absAdd": "Sign in to Audiobookshelf",
   "audiobooks.absAnother": "Sign in to another server",
   "audiobooks.absServer": "Server address",
   "audiobooks.absUsername": "Username",
@@ -85,4 +82,24 @@ export default {
   "audiobooks.absNewest": "Recently added",
   "audiobooks.onServer": "On {name}",
   "audiobooks.serverLoadError": "{name} could not be reached.",
+  "audiobooks.jellyfin": "Jellyfin",
+  "audiobooks.plex": "Plex",
+  "audiobooks.servers": "Audiobook servers",
+  "audiobooks.serversHint":
+    "Sign in to your own Audiobookshelf, Jellyfin or Plex server to play its books here. Your listening position syncs with the server both ways, so other devices pick up where you stopped.",
+  "audiobooks.serverAdd": "Sign in to a server",
+  "audiobooks.serverKind": "Server type",
+  "audiobooks.serverLine": "{kind} · {status}",
+  "audiobooks.jfInvalid":
+    "That does not look like a Jellyfin server, or it is older than version 10.9.",
+  "audiobooks.plexSignIn": "Sign in with Plex",
+  "audiobooks.plexWaiting": "Finish signing in to Plex in your browser.",
+  "audiobooks.plexPick": "Pick the server that holds your audiobooks.",
+  "audiobooks.plexNoServers": "This Plex account has no server Harbor can use.",
+  "audiobooks.plexFailed": "Plex sign-in did not finish. Try again.",
+  "audiobooks.plexRefused": "That Plex server did not accept this account.",
+  "audiobooks.useHomeServer": "Use {name} from Home servers",
+  "audiobooks.linkedHomeServer": "Uses the sign-in from Home servers",
+  "audiobooks.linkedSignedOut":
+    "The Home servers sign-in stopped working. Fix it in Settings, then remove this server and add it again.",
 };

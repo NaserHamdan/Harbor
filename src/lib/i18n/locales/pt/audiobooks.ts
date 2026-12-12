@@ -63,9 +63,6 @@ export default {
   "audiobooks.voiceBoost": "Reforço de voz",
   "audiobooks.skipSilence": "Pular silêncio",
   "audiobooks.abs": "Audiobookshelf",
-  "audiobooks.absHint":
-    "Entre no seu próprio servidor Audiobookshelf para ouvir os livros dele aqui. Sua posição de escuta sincroniza com o servidor nos dois sentidos, para outros dispositivos continuarem de onde você parou.",
-  "audiobooks.absAdd": "Entrar no Audiobookshelf",
   "audiobooks.absAnother": "Entrar em outro servidor",
   "audiobooks.absServer": "Endereço do servidor",
   "audiobooks.absUsername": "Usuário",
@@ -85,4 +82,23 @@ export default {
   "audiobooks.absNewest": "Adicionados recentemente",
   "audiobooks.onServer": "Em {name}",
   "audiobooks.serverLoadError": "Não foi possível acessar {name}.",
+  "audiobooks.jellyfin": "Jellyfin",
+  "audiobooks.plex": "Plex",
+  "audiobooks.servers": "Servidores de audiolivros",
+  "audiobooks.serversHint":
+    "Entre no seu próprio servidor Audiobookshelf, Jellyfin ou Plex para ouvir os livros dele aqui. Sua posição sincroniza com o servidor nos dois sentidos, então outros dispositivos continuam de onde você parou.",
+  "audiobooks.serverAdd": "Entrar em um servidor",
+  "audiobooks.serverKind": "Tipo de servidor",
+  "audiobooks.serverLine": "{kind} · {status}",
+  "audiobooks.jfInvalid": "Isso não parece um servidor Jellyfin, ou ele é anterior à versão 10.9.",
+  "audiobooks.plexSignIn": "Entrar com Plex",
+  "audiobooks.plexWaiting": "Termine de entrar no Plex pelo navegador.",
+  "audiobooks.plexPick": "Escolha o servidor que guarda seus audiolivros.",
+  "audiobooks.plexNoServers": "Esta conta Plex não tem nenhum servidor que o Harbor possa usar.",
+  "audiobooks.plexFailed": "O login no Plex não terminou. Tente de novo.",
+  "audiobooks.plexRefused": "Esse servidor Plex não aceitou esta conta.",
+  "audiobooks.useHomeServer": "Usar {name} dos Servidores domésticos",
+  "audiobooks.linkedHomeServer": "Usa o login dos Servidores domésticos",
+  "audiobooks.linkedSignedOut":
+    "O login dos Servidores domésticos parou de funcionar. Corrija nas Configurações, depois remova este servidor e adicione de novo.",
 };

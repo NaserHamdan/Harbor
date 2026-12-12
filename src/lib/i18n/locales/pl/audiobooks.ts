@@ -63,9 +63,6 @@ export default {
   "audiobooks.voiceBoost": "Wzmocnienie głosu",
   "audiobooks.skipSilence": "Pomijaj ciszę",
   "audiobooks.abs": "Audiobookshelf",
-  "audiobooks.absHint":
-    "Zaloguj się na własny serwer Audiobookshelf, aby słuchać tu jego książek. Pozycja słuchania synchronizuje się z serwerem w obie strony, więc inne urządzenia wznawiają tam, gdzie skończyłeś.",
-  "audiobooks.absAdd": "Zaloguj się do Audiobookshelf",
   "audiobooks.absAnother": "Zaloguj się na inny serwer",
   "audiobooks.absServer": "Adres serwera",
   "audiobooks.absUsername": "Nazwa użytkownika",
@@ -85,4 +82,23 @@ export default {
   "audiobooks.absNewest": "Ostatnio dodane",
   "audiobooks.onServer": "Na {name}",
   "audiobooks.serverLoadError": "Nie udało się połączyć z {name}.",
+  "audiobooks.jellyfin": "Jellyfin",
+  "audiobooks.plex": "Plex",
+  "audiobooks.servers": "Serwery audiobooków",
+  "audiobooks.serversHint":
+    "Zaloguj się do własnego serwera Audiobookshelf, Jellyfin lub Plex, aby słuchać tu jego książek. Miejsce odsłuchu synchronizuje się z serwerem w obie strony, więc inne urządzenia wznawiają tam, gdzie skończysz.",
+  "audiobooks.serverAdd": "Zaloguj się do serwera",
+  "audiobooks.serverKind": "Rodzaj serwera",
+  "audiobooks.serverLine": "{kind} · {status}",
+  "audiobooks.jfInvalid": "To nie wygląda na serwer Jellyfin albo jest starszy niż wersja 10.9.",
+  "audiobooks.plexSignIn": "Zaloguj się przez Plex",
+  "audiobooks.plexWaiting": "Dokończ logowanie do Plex w przeglądarce.",
+  "audiobooks.plexPick": "Wybierz serwer, na którym są Twoje audiobooki.",
+  "audiobooks.plexNoServers": "To konto Plex nie ma serwera, którego Harbor może użyć.",
+  "audiobooks.plexFailed": "Logowanie do Plex nie zostało ukończone. Spróbuj ponownie.",
+  "audiobooks.plexRefused": "Ten serwer Plex nie przyjął tego konta.",
+  "audiobooks.useHomeServer": "Użyj {name} z Serwerów domowych",
+  "audiobooks.linkedHomeServer": "Używa logowania z Serwerów domowych",
+  "audiobooks.linkedSignedOut":
+    "Logowanie w Serwerach domowych przestało działać. Napraw je w Ustawieniach, a potem usuń ten serwer i dodaj go ponownie.",
 };

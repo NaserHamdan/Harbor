@@ -62,9 +62,6 @@ export default {
   "audiobooks.voiceBoost": "Amplification de la voix",
   "audiobooks.skipSilence": "Ignorer les silences",
   "audiobooks.abs": "Audiobookshelf",
-  "audiobooks.absHint":
-    "Connectez-vous à votre propre serveur Audiobookshelf pour écouter ses livres ici. Votre position d’écoute se synchronise avec le serveur dans les deux sens, pour reprendre là où vous en étiez sur un autre appareil.",
-  "audiobooks.absAdd": "Se connecter à Audiobookshelf",
   "audiobooks.absAnother": "Se connecter à un autre serveur",
   "audiobooks.absServer": "Adresse du serveur",
   "audiobooks.absUsername": "Nom d’utilisateur",
@@ -84,4 +81,24 @@ export default {
   "audiobooks.absNewest": "Ajoutés récemment",
   "audiobooks.onServer": "Sur {name}",
   "audiobooks.serverLoadError": "{name} est injoignable.",
+  "audiobooks.jellyfin": "Jellyfin",
+  "audiobooks.plex": "Plex",
+  "audiobooks.servers": "Serveurs de livres audio",
+  "audiobooks.serversHint":
+    "Connectez-vous à votre propre serveur Audiobookshelf, Jellyfin ou Plex pour écouter ses livres ici. Votre position d'écoute se synchronise avec le serveur dans les deux sens, pour reprendre où vous vous êtes arrêté sur un autre appareil.",
+  "audiobooks.serverAdd": "Se connecter à un serveur",
+  "audiobooks.serverKind": "Type de serveur",
+  "audiobooks.serverLine": "{kind} · {status}",
+  "audiobooks.jfInvalid":
+    "Cela ne ressemble pas à un serveur Jellyfin, ou sa version est antérieure à 10.9.",
+  "audiobooks.plexSignIn": "Se connecter avec Plex",
+  "audiobooks.plexWaiting": "Terminez la connexion à Plex dans votre navigateur.",
+  "audiobooks.plexPick": "Choisissez le serveur qui contient vos livres audio.",
+  "audiobooks.plexNoServers": "Ce compte Plex n'a aucun serveur utilisable par Harbor.",
+  "audiobooks.plexFailed": "La connexion à Plex n'a pas abouti. Réessayez.",
+  "audiobooks.plexRefused": "Ce serveur Plex n'a pas accepté ce compte.",
+  "audiobooks.useHomeServer": "Utiliser {name} depuis Serveurs personnels",
+  "audiobooks.linkedHomeServer": "Utilise la connexion de Serveurs personnels",
+  "audiobooks.linkedSignedOut":
+    "La connexion de Serveurs personnels ne fonctionne plus. Corrigez-la dans les Paramètres, puis retirez ce serveur et ajoutez-le à nouveau.",
 };

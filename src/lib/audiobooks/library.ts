@@ -1,8 +1,16 @@
 import { libriVoxDetail } from "./librivox";
 import { LOCAL_BOOK_PREFIX, localAudiobookDetail } from "./local";
-import { isServerBookId } from "./server-ids";
+import { authorizeServerCover, isServerBookId, strippedServerCover } from "./server-ids";
 import type { BookProgress, BookProgressMap, ProgressChapter } from "./progress";
-import type { Audiobook } from "./types";
+import type { Audiobook, AudiobookSourceKind } from "./types";
+
+const SOURCE_KINDS: readonly AudiobookSourceKind[] = [
+  "librivox",
+  "local",
+  "audiobookshelf",
+  "jellyfin",
+  "plex",
+];
 
 /**
  * The books this device has opened, kept so Continue Listening can show a cover and a
@@ -51,7 +59,7 @@ function validSummary(value: unknown): value is AudiobookSummary {
   const v = value as Record<string, unknown>;
   return (
     typeof v.id === "string" &&
-    (v.source === "librivox" || v.source === "local" || v.source === "audiobookshelf") &&
+    SOURCE_KINDS.includes(v.source as AudiobookSourceKind) &&
     typeof v.sourceBookId === "string" &&
     typeof v.title === "string" &&
     Array.isArray(v.authors) &&
@@ -62,7 +70,16 @@ function validSummary(value: unknown): value is AudiobookSummary {
 export function readRememberedAudiobooks(): AudiobookSummary[] {
   try {
     const value = JSON.parse(localStorage.getItem(KEY) ?? "[]") as unknown;
-    return Array.isArray(value) ? value.filter(validSummary) : [];
+    if (!Array.isArray(value)) return [];
+    return value.filter(validSummary).map((book) =>
+      isServerBookId(book.id)
+        ? {
+            ...book,
+            cover: authorizeServerCover(book.id, book.cover),
+            coverThumb: authorizeServerCover(book.id, book.coverThumb),
+          }
+        : book,
+    );
   } catch {
     return [];
   }
@@ -78,7 +95,11 @@ export function withRemembered(
 }
 
 export function rememberAudiobook(book: Audiobook | AudiobookSummary): void {
-  const next = withRemembered(readRememberedAudiobooks(), audiobookSummary(book));
+  const next = withRemembered(readRememberedAudiobooks(), audiobookSummary(book)).map((entry) => ({
+    ...entry,
+    cover: strippedServerCover(entry.cover),
+    coverThumb: strippedServerCover(entry.coverThumb),
+  }));
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {

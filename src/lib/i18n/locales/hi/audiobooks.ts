@@ -61,9 +61,6 @@ export default {
   "audiobooks.voiceBoost": "आवाज़ बूस्ट",
   "audiobooks.skipSilence": "चुप्पी छोड़ें",
   "audiobooks.abs": "Audiobookshelf",
-  "audiobooks.absHint":
-    "यहाँ उसकी किताबें सुनने के लिए अपने Audiobookshelf सर्वर में साइन इन करें। सुनने की जगह सर्वर के साथ दोनों ओर सिंक होती है, ताकि दूसरे डिवाइस वहीं से शुरू करें जहाँ आप रुके थे।",
-  "audiobooks.absAdd": "Audiobookshelf में साइन इन करें",
   "audiobooks.absAnother": "किसी दूसरे सर्वर में साइन इन करें",
   "audiobooks.absServer": "सर्वर का पता",
   "audiobooks.absUsername": "उपयोगकर्ता नाम",
@@ -81,4 +78,23 @@ export default {
   "audiobooks.absNewest": "हाल में जोड़ी गईं",
   "audiobooks.onServer": "{name} पर",
   "audiobooks.serverLoadError": "{name} तक नहीं पहुँचा जा सका।",
+  "audiobooks.jellyfin": "Jellyfin",
+  "audiobooks.plex": "Plex",
+  "audiobooks.servers": "ऑडियोबुक सर्वर",
+  "audiobooks.serversHint":
+    "अपने Audiobookshelf, Jellyfin या Plex सर्वर में साइन इन करें और उसकी किताबें यहाँ चलाएँ। सुनने की जगह सर्वर के साथ दोनों ओर सिंक होती है, ताकि दूसरे डिवाइस वहीं से शुरू करें जहाँ आप रुके थे।",
+  "audiobooks.serverAdd": "किसी सर्वर में साइन इन करें",
+  "audiobooks.serverKind": "सर्वर का प्रकार",
+  "audiobooks.serverLine": "{kind} · {status}",
+  "audiobooks.jfInvalid": "यह Jellyfin सर्वर नहीं लगता, या इसका वर्शन 10.9 से पुराना है।",
+  "audiobooks.plexSignIn": "Plex से साइन इन करें",
+  "audiobooks.plexWaiting": "ब्राउज़र में Plex साइन इन पूरा करें।",
+  "audiobooks.plexPick": "वह सर्वर चुनें जिसमें आपकी ऑडियोबुक हैं।",
+  "audiobooks.plexNoServers": "इस Plex खाते में ऐसा कोई सर्वर नहीं है जिसे Harbor इस्तेमाल कर सके।",
+  "audiobooks.plexFailed": "Plex साइन इन पूरा नहीं हुआ। फिर से कोशिश करें।",
+  "audiobooks.plexRefused": "उस Plex सर्वर ने इस खाते को स्वीकार नहीं किया।",
+  "audiobooks.useHomeServer": "होम सर्वर से {name} इस्तेमाल करें",
+  "audiobooks.linkedHomeServer": "होम सर्वर का साइन इन इस्तेमाल करता है",
+  "audiobooks.linkedSignedOut":
+    "होम सर्वर का साइन इन काम नहीं कर रहा। सेटिंग्स में ठीक करें, फिर इस सर्वर को हटाकर दोबारा जोड़ें।",
 };

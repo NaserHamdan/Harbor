@@ -60,9 +60,6 @@ export default {
   "audiobooks.voiceBoost": "人声增强",
   "audiobooks.skipSilence": "跳过静音",
   "audiobooks.abs": "Audiobookshelf",
-  "audiobooks.absHint":
-    "登录你自己的 Audiobookshelf 服务器，即可在这里收听其中的书。收听位置会与服务器双向同步，其他设备可以从你停下的地方继续。",
-  "audiobooks.absAdd": "登录 Audiobookshelf",
   "audiobooks.absAnother": "登录其他服务器",
   "audiobooks.absServer": "服务器地址",
   "audiobooks.absUsername": "用户名",
@@ -80,4 +77,23 @@ export default {
   "audiobooks.absNewest": "最近添加",
   "audiobooks.onServer": "在 {name} 上",
   "audiobooks.serverLoadError": "无法连接 {name}。",
+  "audiobooks.jellyfin": "Jellyfin",
+  "audiobooks.plex": "Plex",
+  "audiobooks.servers": "有声书服务器",
+  "audiobooks.serversHint":
+    "登录你自己的 Audiobookshelf、Jellyfin 或 Plex 服务器，即可在这里播放其中的书。收听位置会与服务器双向同步，其他设备可以从你停下的地方继续。",
+  "audiobooks.serverAdd": "登录服务器",
+  "audiobooks.serverKind": "服务器类型",
+  "audiobooks.serverLine": "{kind} · {status}",
+  "audiobooks.jfInvalid": "这看起来不是 Jellyfin 服务器，或版本低于 10.9。",
+  "audiobooks.plexSignIn": "使用 Plex 登录",
+  "audiobooks.plexWaiting": "请在浏览器中完成 Plex 登录。",
+  "audiobooks.plexPick": "选择存放你的有声书的服务器。",
+  "audiobooks.plexNoServers": "此 Plex 账户没有 Harbor 可用的服务器。",
+  "audiobooks.plexFailed": "Plex 登录未完成，请重试。",
+  "audiobooks.plexRefused": "该 Plex 服务器不接受此账户。",
+  "audiobooks.useHomeServer": "使用家庭服务器中的 {name}",
+  "audiobooks.linkedHomeServer": "使用家庭服务器中的登录",
+  "audiobooks.linkedSignedOut":
+    "家庭服务器的登录已失效。请在设置中修复，然后移除此服务器并重新添加。",
 };

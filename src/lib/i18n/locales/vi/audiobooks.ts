@@ -61,9 +61,6 @@ export default {
   "audiobooks.voiceBoost": "Tăng cường giọng nói",
   "audiobooks.skipSilence": "Bỏ qua khoảng lặng",
   "audiobooks.abs": "Audiobookshelf",
-  "audiobooks.absHint":
-    "Đăng nhập máy chủ Audiobookshelf của bạn để nghe sách của nó tại đây. Vị trí nghe được đồng bộ hai chiều với máy chủ, để thiết bị khác nghe tiếp từ chỗ bạn dừng.",
-  "audiobooks.absAdd": "Đăng nhập Audiobookshelf",
   "audiobooks.absAnother": "Đăng nhập máy chủ khác",
   "audiobooks.absServer": "Địa chỉ máy chủ",
   "audiobooks.absUsername": "Tên người dùng",
@@ -83,4 +80,23 @@ export default {
   "audiobooks.absNewest": "Mới thêm",
   "audiobooks.onServer": "Trên {name}",
   "audiobooks.serverLoadError": "Không kết nối được {name}.",
+  "audiobooks.jellyfin": "Jellyfin",
+  "audiobooks.plex": "Plex",
+  "audiobooks.servers": "Máy chủ sách nói",
+  "audiobooks.serversHint":
+    "Đăng nhập vào máy chủ Audiobookshelf, Jellyfin hoặc Plex của bạn để phát sách ở đây. Vị trí nghe đồng bộ hai chiều với máy chủ, nên thiết bị khác tiếp tục từ chỗ bạn dừng.",
+  "audiobooks.serverAdd": "Đăng nhập vào máy chủ",
+  "audiobooks.serverKind": "Loại máy chủ",
+  "audiobooks.serverLine": "{kind} · {status}",
+  "audiobooks.jfInvalid": "Đây có vẻ không phải máy chủ Jellyfin, hoặc phiên bản cũ hơn 10.9.",
+  "audiobooks.plexSignIn": "Đăng nhập bằng Plex",
+  "audiobooks.plexWaiting": "Hoàn tất đăng nhập Plex trong trình duyệt.",
+  "audiobooks.plexPick": "Chọn máy chủ chứa sách nói của bạn.",
+  "audiobooks.plexNoServers": "Tài khoản Plex này không có máy chủ nào Harbor dùng được.",
+  "audiobooks.plexFailed": "Đăng nhập Plex chưa hoàn tất. Hãy thử lại.",
+  "audiobooks.plexRefused": "Máy chủ Plex đó không chấp nhận tài khoản này.",
+  "audiobooks.useHomeServer": "Dùng {name} từ Máy chủ gia đình",
+  "audiobooks.linkedHomeServer": "Dùng thông tin đăng nhập từ Máy chủ gia đình",
+  "audiobooks.linkedSignedOut":
+    "Đăng nhập Máy chủ gia đình không còn hoạt động. Sửa trong Cài đặt, rồi gỡ máy chủ này và thêm lại.",
 };

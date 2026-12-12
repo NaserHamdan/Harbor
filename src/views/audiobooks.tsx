@@ -285,7 +285,7 @@ export function AudiobooksView() {
                   onClick={() => setShowFolders(true)}
                   className="rounded-lg border border-edge-soft bg-elevated/40 px-4 py-2 text-[13px] text-ink transition-colors hover:bg-elevated/70"
                 >
-                  {t("audiobooks.absAdd")}
+                  {t("audiobooks.serverAdd")}
                 </button>
               </div>
             </section>

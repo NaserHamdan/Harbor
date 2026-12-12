@@ -1,14 +1,15 @@
 import { activeProfileId } from "@/lib/active-profile-id";
 import { durableSetItem } from "@/lib/durable-store";
+import { mediaServerConnections, mediaServerToken } from "@/lib/media-server/connections";
 import { getSecret, setSecret } from "@/lib/secret-store";
 import type { BookProgress } from "./progress";
 import { SERVER_KINDS, type AudiobookServerKind } from "./server-ids";
 import type { Audiobook } from "./types";
 
 /**
- * Audiobook servers the listener signs in to (Audiobookshelf today; Jellyfin and Plex can
- * join as more `AudiobookServerKind`s). Each sign-in belongs to one profile, because the
- * server account, and so its listening progress, is that person's.
+ * Audiobook servers the listener signs in to: Audiobookshelf, Jellyfin and Plex. Each
+ * sign-in belongs to one profile, because the server account, and so its listening
+ * progress, is that person's.
  */
 export type { AudiobookServerKind } from "./server-ids";
 export { isServerBookId, parseServerBookId, serverBookId } from "./server-ids";
@@ -21,6 +22,13 @@ export type AudiobookServer = {
   /** The server's own name when it has one, else its host. */
   name: string;
   username: string;
+  /** The account's id at the server, for servers whose routes need it (Jellyfin). */
+  userId?: string;
+  /**
+   * A Jellyfin or Plex server already connected under Settings > Home servers: its token
+   * and address are read from that connection, so the listener signs in only once.
+   */
+  linkedConnectionId?: string;
   /** Set once the server refused the saved sign-in; cleared by signing in again. */
   signedOut?: boolean;
 };
@@ -82,7 +90,16 @@ function write(servers: AudiobookServer[]): void {
 }
 
 export function listAudiobookServers(profileId = activeProfileId()): AudiobookServer[] {
-  return all().filter((server) => server.profileId === profileId);
+  const servers = all().filter((server) => server.profileId === profileId);
+  if (!servers.some((server) => server.linkedConnectionId)) return servers;
+  const connections = new Map(mediaServerConnections(profileId).map((c) => [c.id, c]));
+  // A linked server follows its home-server connection when that one moves address.
+  return servers.map((server) => {
+    const connection = server.linkedConnectionId
+      ? connections.get(server.linkedConnectionId)
+      : undefined;
+    return connection ? { ...server, origin: connection.origin } : server;
+  });
 }
 
 export function findAudiobookServer(
@@ -111,6 +128,13 @@ function readTokenMap(profileId: string): Record<string, ServerTokens> {
 }
 
 export function audiobookServerTokens(server: AudiobookServer): ServerTokens | null {
+  if (server.linkedConnectionId) {
+    const connection = mediaServerConnections(server.profileId).find(
+      (entry) => entry.id === server.linkedConnectionId,
+    );
+    const token = connection ? mediaServerToken(connection) : null;
+    return token ? { accessToken: token } : null;
+  }
   const tokens = readTokenMap(server.profileId)[server.id];
   return tokens && typeof tokens.accessToken === "string" && tokens.accessToken ? tokens : null;
 }
@@ -126,11 +150,14 @@ export function setAudiobookServerTokens(
   setSecret(key, Object.keys(map).length > 0 ? JSON.stringify(map) : null);
 }
 
-/** Adds or replaces a server (same kind and origin and user counts as the same one). */
-export function saveAudiobookServer(server: AudiobookServer, tokens: ServerTokens): void {
+/**
+ * Adds or replaces a server (same kind and origin and user counts as the same one). A
+ * linked server keeps no tokens of its own.
+ */
+export function saveAudiobookServer(server: AudiobookServer, tokens: ServerTokens | null): void {
   const others = all().filter((entry) => entry.id !== server.id);
   write([...others, server]);
-  setAudiobookServerTokens(server, tokens);
+  setAudiobookServerTokens(server, server.linkedConnectionId ? null : tokens);
 }
 
 export function markAudiobookServerSignedOut(server: AudiobookServer): void {
@@ -140,4 +167,33 @@ export function markAudiobookServerSignedOut(server: AudiobookServer): void {
 export function removeAudiobookServer(server: AudiobookServer): void {
   write(all().filter((entry) => entry.id !== server.id || entry.profileId !== server.profileId));
   setAudiobookServerTokens(server, null);
+}
+
+/** A stable id for one account on one server. */
+export function audiobookServerId(origin: string, username: string): string {
+  let hash = 2166136261;
+  for (const char of `${origin.toLowerCase()}\n${username.toLowerCase()}`) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+export type SignInFailure = "credentials" | "unreachable" | "invalid";
+
+export class AudiobookServerSignInError extends Error {
+  readonly reason: SignInFailure;
+  constructor(reason: SignInFailure, detail?: string) {
+    super(detail ?? reason);
+    this.reason = reason;
+    this.name = "AudiobookServerSignInError";
+  }
+}
+
+/** Thrown when a server no longer accepts the saved sign-in. */
+export class AudiobookServerSignedOutError extends Error {
+  constructor(name: string) {
+    super(`${name} sign-in expired`);
+    this.name = "AudiobookServerSignedOutError";
+  }
 }

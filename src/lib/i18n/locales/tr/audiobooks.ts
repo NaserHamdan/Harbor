@@ -63,9 +63,6 @@ export default {
   "audiobooks.voiceBoost": "Ses güçlendirme",
   "audiobooks.skipSilence": "Sessizliği atla",
   "audiobooks.abs": "Audiobookshelf",
-  "audiobooks.absHint":
-    "Kitaplarını burada dinlemek için kendi Audiobookshelf sunucuna giriş yap. Dinleme konumun sunucuyla iki yönlü eşitlenir, böylece diğer cihazlar kaldığın yerden devam eder.",
-  "audiobooks.absAdd": "Audiobookshelf'e giriş yap",
   "audiobooks.absAnother": "Başka bir sunucuya giriş yap",
   "audiobooks.absServer": "Sunucu adresi",
   "audiobooks.absUsername": "Kullanıcı adı",
@@ -84,4 +81,23 @@ export default {
   "audiobooks.absNewest": "Son eklenenler",
   "audiobooks.onServer": "{name} üzerinde",
   "audiobooks.serverLoadError": "{name} sunucusuna ulaşılamadı.",
+  "audiobooks.jellyfin": "Jellyfin",
+  "audiobooks.plex": "Plex",
+  "audiobooks.servers": "Sesli kitap sunucuları",
+  "audiobooks.serversHint":
+    "Kitaplarını burada dinlemek için kendi Audiobookshelf, Jellyfin veya Plex sunucuna giriş yap. Dinleme konumun sunucuyla iki yönlü eşitlenir, böylece diğer cihazlar kaldığın yerden devam eder.",
+  "audiobooks.serverAdd": "Bir sunucuya giriş yap",
+  "audiobooks.serverKind": "Sunucu türü",
+  "audiobooks.serverLine": "{kind} · {status}",
+  "audiobooks.jfInvalid": "Bu bir Jellyfin sunucusuna benzemiyor ya da sürümü 10.9'dan eski.",
+  "audiobooks.plexSignIn": "Plex ile giriş yap",
+  "audiobooks.plexWaiting": "Plex girişini tarayıcıda tamamla.",
+  "audiobooks.plexPick": "Sesli kitaplarının bulunduğu sunucuyu seç.",
+  "audiobooks.plexNoServers": "Bu Plex hesabında Harbor'ın kullanabileceği bir sunucu yok.",
+  "audiobooks.plexFailed": "Plex girişi tamamlanmadı. Yeniden dene.",
+  "audiobooks.plexRefused": "O Plex sunucusu bu hesabı kabul etmedi.",
+  "audiobooks.useHomeServer": "Ev sunucularından {name} kullan",
+  "audiobooks.linkedHomeServer": "Ev sunucularındaki girişi kullanır",
+  "audiobooks.linkedSignedOut":
+    "Ev sunucularındaki giriş artık çalışmıyor. Ayarlar'dan düzelt, sonra bu sunucuyu kaldırıp yeniden ekle.",
 };

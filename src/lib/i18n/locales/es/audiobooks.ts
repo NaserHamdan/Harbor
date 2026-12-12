@@ -62,9 +62,6 @@ export default {
   "audiobooks.voiceBoost": "Realce de voz",
   "audiobooks.skipSilence": "Saltar silencios",
   "audiobooks.abs": "Audiobookshelf",
-  "audiobooks.absHint":
-    "Inicia sesión en tu propio servidor de Audiobookshelf para escuchar sus libros aquí. Tu posición se sincroniza con el servidor en ambos sentidos, así otros dispositivos siguen donde lo dejaste.",
-  "audiobooks.absAdd": "Iniciar sesión en Audiobookshelf",
   "audiobooks.absAnother": "Iniciar sesión en otro servidor",
   "audiobooks.absServer": "Dirección del servidor",
   "audiobooks.absUsername": "Usuario",
@@ -84,4 +81,23 @@ export default {
   "audiobooks.absNewest": "Añadidos recientemente",
   "audiobooks.onServer": "En {name}",
   "audiobooks.serverLoadError": "No se pudo contactar con {name}.",
+  "audiobooks.jellyfin": "Jellyfin",
+  "audiobooks.plex": "Plex",
+  "audiobooks.servers": "Servidores de audiolibros",
+  "audiobooks.serversHint":
+    "Inicia sesión en tu propio servidor de Audiobookshelf, Jellyfin o Plex para escuchar sus libros aquí. Tu posición se sincroniza con el servidor en ambos sentidos, así otros dispositivos siguen donde lo dejaste.",
+  "audiobooks.serverAdd": "Iniciar sesión en un servidor",
+  "audiobooks.serverKind": "Tipo de servidor",
+  "audiobooks.serverLine": "{kind} · {status}",
+  "audiobooks.jfInvalid": "No parece un servidor de Jellyfin, o es anterior a la versión 10.9.",
+  "audiobooks.plexSignIn": "Iniciar sesión con Plex",
+  "audiobooks.plexWaiting": "Termina de iniciar sesión en Plex en el navegador.",
+  "audiobooks.plexPick": "Elige el servidor que guarda tus audiolibros.",
+  "audiobooks.plexNoServers": "Esta cuenta de Plex no tiene ningún servidor que Harbor pueda usar.",
+  "audiobooks.plexFailed": "No se completó el inicio de sesión en Plex. Inténtalo de nuevo.",
+  "audiobooks.plexRefused": "Ese servidor de Plex no aceptó esta cuenta.",
+  "audiobooks.useHomeServer": "Usar {name} de Servidores domésticos",
+  "audiobooks.linkedHomeServer": "Usa la sesión de Servidores domésticos",
+  "audiobooks.linkedSignedOut":
+    "La sesión de Servidores domésticos dejó de funcionar. Arréglala en Ajustes y luego quita este servidor y vuelve a añadirlo.",
 };

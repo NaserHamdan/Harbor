@@ -6,6 +6,8 @@ import {
 import { LIBRIVOX_PAGE_SIZE } from "./librivox";
 import type { BookProgress } from "./progress";
 import {
+  AudiobookServerSignInError,
+  audiobookServerId,
   audiobookServerTokens,
   markAudiobookServerSignedOut,
   saveAudiobookServer,
@@ -407,29 +409,14 @@ async function request<T>(
   }
 }
 
-function serverId(origin: string, username: string): string {
-  let hash = 2166136261;
-  for (const char of `${origin.toLowerCase()}\n${username.toLowerCase()}`) {
-    hash ^= char.charCodeAt(0);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0).toString(36);
-}
-
 export type AudiobookshelfSignIn =
   | { origin: string; username: string; password: string }
   | { origin: string; apiKey: string };
 
-export type SignInFailure = "credentials" | "unreachable" | "invalid";
+export type { SignInFailure } from "./servers";
 
-export class AudiobookshelfSignInError extends Error {
-  readonly reason: SignInFailure;
-  constructor(reason: SignInFailure, detail?: string) {
-    super(detail ?? reason);
-    this.reason = reason;
-    this.name = "AudiobookshelfSignInError";
-  }
-}
+/** Kept as its own name for callers; the panel matches the shared base class. */
+export class AudiobookshelfSignInError extends AudiobookServerSignInError {}
 
 /** Signs in and saves the server for `profileId`; a second sign-in to it replaces the first. */
 export async function signInToAudiobookshelf(
@@ -481,7 +468,7 @@ export async function signInToAudiobookshelf(
   }
   const status = await call<{ serverName?: string } | null>("status", {}).catch(() => null);
   const server: AudiobookServer = {
-    id: serverId(origin, username),
+    id: audiobookServerId(origin, username),
     profileId,
     kind: "audiobookshelf",
     origin,
