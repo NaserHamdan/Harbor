@@ -316,9 +316,16 @@ function tickSleep(): void {
     if (timer.kind === "minutes" && remaining === 0) setBookSleepTimer(null);
     return;
   }
-  // The chapter timer ends on the chapter's own end-file event, never on the clock.
   if (timer.kind === "minutes" && remaining === 0) {
     stopForSleep();
+    return;
+  }
+  // A chapter that is its own file ends on its end-file event (onChapterEnd); one marked
+  // inside a longer file ends when playback reaches the next marker.
+  if (timer.kind === "chapter" && state.markers.length > 1 && remaining === 0) {
+    saveProgress(true);
+    stopForSleep();
+    publish({ phase: "paused" });
     return;
   }
   const level = sleepFadeLevel(remaining);

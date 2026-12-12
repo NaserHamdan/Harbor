@@ -176,7 +176,16 @@ export function libriVoxLatest(offset: number, signal?: AbortSignal): Promise<Au
   return query({ ...page(offset), sort_order: "desc" }, signal);
 }
 
-/** Matches titles and authors' last names; title matches come first. */
+/**
+ * The feed's `title` filter is an exact match unless the term starts with `^`, which makes
+ * it a prefix match. Catalog titles drop a leading article ("Adventures of Sherlock
+ * Holmes"), so the term drops one too.
+ */
+function titlePrefix(term: string): string {
+  return `^${term.replace(/^(?:the|an?)\s+/i, "") || term}`;
+}
+
+/** Titles that start with the term and authors' last names; title matches come first. */
 export async function libriVoxSearch(
   term: string,
   offset: number,
@@ -185,7 +194,7 @@ export async function libriVoxSearch(
   const trimmed = term.trim();
   if (!trimmed) return libriVoxLatest(offset, signal);
   const [byTitle, byAuthor] = await Promise.all([
-    query({ ...page(offset), title: trimmed }, signal),
+    query({ ...page(offset), title: titlePrefix(trimmed) }, signal),
     query({ ...page(offset), author: trimmed }, signal),
   ]);
   const seen = new Set<string>();

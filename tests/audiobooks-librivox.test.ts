@@ -139,11 +139,27 @@ test("search merges title and author matches without duplicates", async () => {
     const books = await librivox.libriVoxSearch("  austen ", 0);
     assert.deepEqual(
       feed.calls.map((call) => call.searchParams.get("title") ?? call.searchParams.get("author")),
-      ["austen", "austen"],
+      ["^austen", "austen"],
     );
     assert.deepEqual(
       books.map((book) => book.id),
       ["librivox:52", "librivox:7", "librivox:99"],
+    );
+  } finally {
+    feed.restore();
+  }
+});
+
+test("title search is a prefix match that ignores a leading article", async () => {
+  const feed = mockFeed(() => ({ body: { books: [] } }));
+  try {
+    await librivox.libriVoxSearch("The Adventures", 0);
+    await librivox.libriVoxSearch("an", 0);
+    assert.deepEqual(
+      feed.calls
+        .map((call) => call.searchParams.get("title"))
+        .filter((title): title is string => title !== null),
+      ["^Adventures", "^an"],
     );
   } finally {
     feed.restore();

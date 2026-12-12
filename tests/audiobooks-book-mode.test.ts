@@ -64,6 +64,27 @@ test("the sleep timer counts real time and fades over its last ten seconds", () 
   assert.equal(sleepRemainingSeconds(timer, 1000, chapter), 900);
   assert.equal(sleepRemainingSeconds({ kind: "chapter" }, 0, chapter), 15, "media time over speed");
   assert.equal(sleepRemainingSeconds({ kind: "chapter" }, 0, { ...chapter, duration: 0 }), null);
+  const markers = [
+    { title: "Opening", startSeconds: 0 },
+    { title: "Middle", startSeconds: 60 },
+    { title: "Finale", startSeconds: 120 },
+  ];
+  const marked = { position: 93, duration: 180, speed: 1, markers };
+  assert.equal(
+    sleepRemainingSeconds({ kind: "chapter" }, 0, marked),
+    27,
+    "ends at the next marker",
+  );
+  assert.equal(
+    sleepRemainingSeconds({ kind: "chapter" }, 0, { ...marked, position: 150 }),
+    30,
+    "the last marker ends with the file",
+  );
+  assert.equal(
+    sleepRemainingSeconds({ kind: "chapter" }, 0, { ...marked, markers: markers.slice(0, 1) }),
+    87,
+    "one marker is one chapter",
+  );
   assert.equal(sleepFadeLevel(null), 1);
   assert.equal(sleepFadeLevel(30), 1);
   assert.equal(sleepFadeLevel(5), 0.5);
