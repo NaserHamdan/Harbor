@@ -61,4 +61,18 @@ export default {
   "audiobooks.smartRewind": "Retroceso inteligente tras una pausa",
   "audiobooks.voiceBoost": "Realce de voz",
   "audiobooks.skipSilence": "Saltar silencios",
+  "audiobooks.download": "Descargar",
+  "audiobooks.downloading": "Descargando {done} de {count}",
+  "audiobooks.downloaded": "Descargado",
+  "audiobooks.resumeDownload": "Reanudar descarga",
+  "audiobooks.cancelDownload": "Detener descarga",
+  "audiobooks.deleteDownload": "Quitar descarga",
+  "audiobooks.downloadFailed": "Descarga detenida: {error}",
+  "audiobooks.downloadPartial": "{done} de {count} capítulos guardados",
+  "audiobooks.downloads": "Descargas",
+  "audiobooks.downloadsHint":
+    "Los libros descargados se reproducen sin conexión. Ocupan {size} en este dispositivo.",
+  "audiobooks.removeDownloadOf": "Quitar la descarga de {title}",
+  "audiobooks.noDownloads":
+    "Aún no hay libros descargados. Usa Descargar en la página de un libro para escucharlo sin conexión.",
 };

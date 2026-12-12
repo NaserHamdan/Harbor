@@ -60,4 +60,18 @@ export default {
   "audiobooks.smartRewind": "Умная перемотка назад после паузы",
   "audiobooks.voiceBoost": "Усиление голоса",
   "audiobooks.skipSilence": "Пропускать тишину",
+  "audiobooks.download": "Скачать",
+  "audiobooks.downloading": "Скачивание {done} из {count}",
+  "audiobooks.downloaded": "Скачано",
+  "audiobooks.resumeDownload": "Продолжить скачивание",
+  "audiobooks.cancelDownload": "Остановить скачивание",
+  "audiobooks.deleteDownload": "Удалить загрузку",
+  "audiobooks.downloadFailed": "Скачивание остановлено: {error}",
+  "audiobooks.downloadPartial": "Сохранено глав: {done} из {count}",
+  "audiobooks.downloads": "Загрузки",
+  "audiobooks.downloadsHint":
+    "Скачанные книги играют без подключения. Они занимают {size} на этом устройстве.",
+  "audiobooks.removeDownloadOf": "Удалить загрузку «{title}»",
+  "audiobooks.noDownloads":
+    "Скачанных книг пока нет. Нажмите «Скачать» на странице книги, чтобы слушать офлайн.",
 };

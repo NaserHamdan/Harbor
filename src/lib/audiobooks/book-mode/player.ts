@@ -203,6 +203,9 @@ async function startChapter(index: number, offset: number): Promise<void> {
       speed: state.speed,
       volume: getMusicState().volume,
       filters: bookFilters(),
+      // A downloaded chapter plays from disk; the engine looks it up by these ids.
+      bookId: book.id,
+      chapterId: chapter.id,
     });
     if (token !== request) return;
     primed = true;

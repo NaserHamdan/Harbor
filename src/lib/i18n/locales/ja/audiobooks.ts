@@ -61,4 +61,18 @@ export default {
   "audiobooks.smartRewind": "一時停止後にスマート巻き戻し",
   "audiobooks.voiceBoost": "ボイスブースト",
   "audiobooks.skipSilence": "無音をスキップ",
+  "audiobooks.download": "ダウンロード",
+  "audiobooks.downloading": "{count} 件中 {done} 件をダウンロード中",
+  "audiobooks.downloaded": "ダウンロード済み",
+  "audiobooks.resumeDownload": "ダウンロードを再開",
+  "audiobooks.cancelDownload": "ダウンロードを停止",
+  "audiobooks.deleteDownload": "ダウンロードを削除",
+  "audiobooks.downloadFailed": "ダウンロードが停止しました: {error}",
+  "audiobooks.downloadPartial": "{count} 章中 {done} 章を保存済み",
+  "audiobooks.downloads": "ダウンロード",
+  "audiobooks.downloadsHint":
+    "ダウンロードした本は接続なしで再生できます。このデバイスで {size} を使用しています。",
+  "audiobooks.removeDownloadOf": "{title} のダウンロードを削除",
+  "audiobooks.noDownloads":
+    "ダウンロードした本はまだありません。本のページで「ダウンロード」を選ぶとオフラインで聴けます。",
 };

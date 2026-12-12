@@ -1,3 +1,4 @@
+import { offlineAudiobook } from "./downloads";
 import { libriVoxDetail } from "./librivox";
 import { LOCAL_BOOK_PREFIX, localAudiobookDetail } from "./local";
 import type { BookProgress, BookProgressMap, ProgressChapter } from "./progress";
@@ -155,8 +156,11 @@ export function loadAudiobook(id: string): Promise<Audiobook | null> {
       if (!book) details.delete(id);
       return book;
     },
-    (error: unknown) => {
+    async (error: unknown) => {
       details.delete(id);
+      // Without a connection, a downloaded book opens from its saved copy.
+      const saved = await offlineAudiobook(id).catch(() => null);
+      if (saved) return saved;
       throw error;
     },
   );

@@ -62,4 +62,18 @@ export default {
   "audiobooks.smartRewind": "Smart rewind after a pause",
   "audiobooks.voiceBoost": "Voice boost",
   "audiobooks.skipSilence": "Skip silence",
+  "audiobooks.download": "Download",
+  "audiobooks.downloading": "Downloading {done} of {count}",
+  "audiobooks.downloaded": "Downloaded",
+  "audiobooks.resumeDownload": "Resume download",
+  "audiobooks.cancelDownload": "Stop download",
+  "audiobooks.deleteDownload": "Remove download",
+  "audiobooks.downloadFailed": "Download stopped: {error}",
+  "audiobooks.downloadPartial": "{done} of {count} chapters saved",
+  "audiobooks.downloads": "Downloads",
+  "audiobooks.downloadsHint":
+    "Downloaded books play without a connection. They use {size} on this device.",
+  "audiobooks.removeDownloadOf": "Remove the download of {title}",
+  "audiobooks.noDownloads":
+    "No downloaded books yet. Use Download on a book's page to listen offline.",
 };

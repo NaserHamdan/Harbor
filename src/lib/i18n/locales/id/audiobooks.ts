@@ -62,4 +62,18 @@ export default {
   "audiobooks.smartRewind": "Putar mundur pintar setelah jeda",
   "audiobooks.voiceBoost": "Penguat suara",
   "audiobooks.skipSilence": "Lewati hening",
+  "audiobooks.download": "Unduh",
+  "audiobooks.downloading": "Mengunduh {done} dari {count}",
+  "audiobooks.downloaded": "Sudah diunduh",
+  "audiobooks.resumeDownload": "Lanjutkan unduhan",
+  "audiobooks.cancelDownload": "Hentikan unduhan",
+  "audiobooks.deleteDownload": "Hapus unduhan",
+  "audiobooks.downloadFailed": "Unduhan berhenti: {error}",
+  "audiobooks.downloadPartial": "{done} dari {count} bab tersimpan",
+  "audiobooks.downloads": "Unduhan",
+  "audiobooks.downloadsHint":
+    "Buku yang diunduh bisa diputar tanpa koneksi. Ukurannya {size} di perangkat ini.",
+  "audiobooks.removeDownloadOf": "Hapus unduhan {title}",
+  "audiobooks.noDownloads":
+    "Belum ada buku yang diunduh. Gunakan Unduh di halaman buku untuk mendengarkan secara offline.",
 };

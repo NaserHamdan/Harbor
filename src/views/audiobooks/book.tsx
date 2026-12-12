@@ -1,10 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Loader2, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
+import {
+  Check,
+  CircleCheck,
+  Download,
+  Loader2,
+  Pause,
+  Play,
+  RotateCcw,
+  Trash2,
+  Volume2,
+  X,
+} from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useScrollMemory } from "@/lib/view";
 import { chapterList } from "@/lib/audiobooks/book-mode/chapters";
 import { playBook, playBookAt, toggleBook, useBookMode } from "@/lib/audiobooks/book-mode/player";
 import { chapterRows, rowAt, rowProgress, type ChapterRow } from "@/lib/audiobooks/chapter-rows";
+import {
+  canDownloadAudiobook,
+  cancelAudiobookDownload,
+  deleteAudiobookDownload,
+  downloadAudiobook,
+  downloadFraction,
+  isDownloadComplete,
+  useAudiobookDownloads,
+} from "@/lib/audiobooks/downloads";
 import {
   bookSecondsLeft,
   loadAudiobook,
@@ -26,6 +46,107 @@ type Load =
   | { status: "missing" | "error" };
 
 const DESCRIPTION_PREVIEW = 420;
+
+const secondaryButton =
+  "flex h-12 items-center gap-2 rounded-full border border-edge-soft bg-elevated/40 px-5 text-[13.5px] text-ink transition-colors hover:bg-elevated/70";
+const iconButton =
+  "grid h-12 w-12 place-items-center rounded-full border border-edge-soft bg-elevated/40 text-ink-muted transition-colors hover:bg-elevated/70 hover:text-ink";
+
+/** Saves the book's chapters for offline listening, shows progress, and removes them. */
+function DownloadControl({ book }: { book: Audiobook }) {
+  const t = useT();
+  const entry = useAudiobookDownloads().books[book.id];
+  const [busy, setBusy] = useState(false);
+  const remove = () => {
+    setBusy(true);
+    void deleteAudiobookDownload(book.id)
+      .catch(() => {})
+      .finally(() => setBusy(false));
+  };
+  const removeButton = (
+    <button
+      type="button"
+      onClick={remove}
+      disabled={busy}
+      aria-label={t("audiobooks.deleteDownload")}
+      title={t("audiobooks.deleteDownload")}
+      className={iconButton}
+    >
+      <Trash2 size={16} aria-hidden="true" />
+    </button>
+  );
+
+  if (entry?.downloading) {
+    const percent = Math.round(downloadFraction(entry) * 100);
+    return (
+      <span className="flex items-center gap-2">
+        <span
+          role="progressbar"
+          aria-valuenow={percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="flex h-12 items-center gap-2.5 rounded-full border border-edge-soft bg-elevated/40 px-5 text-[13.5px] text-ink"
+        >
+          <Loader2
+            size={16}
+            className="animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          {t("audiobooks.downloading", {
+            done: Math.min(entry.chaptersDone + 1, entry.chapterCount),
+            count: entry.chapterCount,
+          })}
+          <span className="tabular-nums text-ink-subtle">{percent}%</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => void cancelAudiobookDownload(book.id)}
+          aria-label={t("audiobooks.cancelDownload")}
+          title={t("audiobooks.cancelDownload")}
+          className={iconButton}
+        >
+          <X size={16} aria-hidden="true" />
+        </button>
+      </span>
+    );
+  }
+
+  if (entry && isDownloadComplete(entry)) {
+    return (
+      <span className="flex items-center gap-2">
+        <span className="flex h-12 items-center gap-2 px-2 text-[13.5px] text-ink-muted">
+          <CircleCheck size={16} aria-hidden="true" />
+          {t("audiobooks.downloaded")}
+        </span>
+        {removeButton}
+      </span>
+    );
+  }
+
+  const partial = !!entry && entry.chaptersDone > 0;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={() => void downloadAudiobook(book)}
+        className={secondaryButton}
+      >
+        <Download size={16} aria-hidden="true" />
+        {t(partial ? "audiobooks.resumeDownload" : "audiobooks.download")}
+      </button>
+      {entry && removeButton}
+      {entry?.error !== null && entry?.error !== undefined ? (
+        <span role="alert" className="text-[13px] text-danger">
+          {t("audiobooks.downloadFailed", { error: entry.error })}
+        </span>
+      ) : partial ? (
+        <span className="text-[13px] text-ink-subtle">
+          {t("audiobooks.downloadPartial", { done: entry.chaptersDone, count: entry.chapterCount })}
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 export function AudiobookPage({ bookId }: { bookId: string }) {
   const t = useT();
@@ -188,6 +309,7 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
                   {t("audiobooks.startOver")}
                 </button>
               )}
+              {book && canDownloadAudiobook(book) && <DownloadControl book={book} />}
               {progress?.finished && (
                 <span className="flex items-center gap-1.5 text-[13px] text-ink-muted">
                   <Check size={15} aria-hidden="true" />

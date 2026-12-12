@@ -62,4 +62,18 @@ export default {
   "audiobooks.smartRewind": "Duraklatmadan sonra akıllı geri sarma",
   "audiobooks.voiceBoost": "Ses güçlendirme",
   "audiobooks.skipSilence": "Sessizliği atla",
+  "audiobooks.download": "İndir",
+  "audiobooks.downloading": "{count} içinden {done} indiriliyor",
+  "audiobooks.downloaded": "İndirildi",
+  "audiobooks.resumeDownload": "İndirmeye devam et",
+  "audiobooks.cancelDownload": "İndirmeyi durdur",
+  "audiobooks.deleteDownload": "İndirmeyi kaldır",
+  "audiobooks.downloadFailed": "İndirme durdu: {error}",
+  "audiobooks.downloadPartial": "{count} bölümden {done} tanesi kaydedildi",
+  "audiobooks.downloads": "İndirilenler",
+  "audiobooks.downloadsHint":
+    "İndirilen kitaplar bağlantı olmadan çalar. Bu cihazda {size} yer kaplıyorlar.",
+  "audiobooks.removeDownloadOf": "{title} indirmesini kaldır",
+  "audiobooks.noDownloads":
+    "Henüz indirilen kitap yok. Çevrimdışı dinlemek için kitap sayfasında İndir'i kullanın.",
 };

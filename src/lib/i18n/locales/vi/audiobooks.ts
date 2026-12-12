@@ -60,4 +60,18 @@ export default {
   "audiobooks.smartRewind": "Tua lại thông minh sau khi tạm dừng",
   "audiobooks.voiceBoost": "Tăng cường giọng nói",
   "audiobooks.skipSilence": "Bỏ qua khoảng lặng",
+  "audiobooks.download": "Tải xuống",
+  "audiobooks.downloading": "Đang tải {done}/{count}",
+  "audiobooks.downloaded": "Đã tải xuống",
+  "audiobooks.resumeDownload": "Tiếp tục tải xuống",
+  "audiobooks.cancelDownload": "Dừng tải xuống",
+  "audiobooks.deleteDownload": "Xóa bản tải xuống",
+  "audiobooks.downloadFailed": "Đã dừng tải xuống: {error}",
+  "audiobooks.downloadPartial": "Đã lưu {done}/{count} chương",
+  "audiobooks.downloads": "Bản tải xuống",
+  "audiobooks.downloadsHint":
+    "Sách đã tải phát được khi không có kết nối. Chúng chiếm {size} trên thiết bị này.",
+  "audiobooks.removeDownloadOf": "Xóa bản tải xuống của {title}",
+  "audiobooks.noDownloads":
+    "Chưa có sách nào được tải. Dùng Tải xuống trên trang sách để nghe ngoại tuyến.",
 };

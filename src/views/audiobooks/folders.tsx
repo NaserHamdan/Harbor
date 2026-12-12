@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { FolderOpen, FolderPlus, Loader2, RefreshCw, X } from "lucide-react";
+import { Download, FolderOpen, FolderPlus, Loader2, RefreshCw, Trash2, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import {
   getLocalLibrary,
@@ -7,6 +7,11 @@ import {
   subscribeLocalLibrary,
   type LocalLibrary,
 } from "@/lib/audiobooks/local";
+import {
+  deleteAudiobookDownload,
+  downloadSizeLabel,
+  useAudiobookDownloads,
+} from "@/lib/audiobooks/downloads";
 import {
   addAudiobookFolder,
   listAudiobookFolders,
@@ -126,6 +131,62 @@ export function AudiobookFolders({ folders }: { folders: AudiobookSource[] }) {
           folders.length > 0 &&
           library.books.length === 0 && <span>{t("audiobooks.noFolderBooks")}</span>}
       </div>
+
+      <AudiobookDownloadsList />
     </section>
+  );
+}
+
+/** What downloaded books take on this device, with a way to free the space. */
+function AudiobookDownloadsList() {
+  const t = useT();
+  const downloads = useAudiobookDownloads();
+  const books = Object.values(downloads.books);
+  return (
+    <div className="flex flex-col gap-2 border-t border-edge-soft pt-4">
+      <h3 className="text-[14px] font-semibold text-ink">{t("audiobooks.downloads")}</h3>
+      <p className="text-[12.5px] text-ink-subtle">
+        {books.length > 0
+          ? t("audiobooks.downloadsHint", { size: downloadSizeLabel(downloads.totalBytes) })
+          : t("audiobooks.noDownloads")}
+      </p>
+      {books.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {books.map((book) => (
+            <li
+              key={book.bookId}
+              className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-elevated/40"
+            >
+              <Download size={16} className="shrink-0 text-ink-subtle" aria-hidden="true" />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-[13.5px] text-ink">{book.title}</span>
+                <span className="truncate text-[12px] text-ink-subtle">
+                  {[
+                    downloadSizeLabel(book.bytes),
+                    book.chaptersDone < book.chapterCount
+                      ? t("audiobooks.downloadPartial", {
+                          done: book.chaptersDone,
+                          count: book.chapterCount,
+                        })
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => void deleteAudiobookDownload(book.bookId).catch(() => {})}
+                aria-label={t("audiobooks.removeDownloadOf", { title: book.title })}
+                title={t("audiobooks.removeDownloadOf", { title: book.title })}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-elevated hover:text-ink"
+              >
+                <Trash2 size={15} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

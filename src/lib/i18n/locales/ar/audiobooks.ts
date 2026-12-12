@@ -59,4 +59,17 @@ export default {
   "audiobooks.smartRewind": "إرجاع ذكي بعد الإيقاف المؤقت",
   "audiobooks.voiceBoost": "تعزيز الصوت",
   "audiobooks.skipSilence": "تخطي الصمت",
+  "audiobooks.download": "تنزيل",
+  "audiobooks.downloading": "جارٍ تنزيل {done} من {count}",
+  "audiobooks.downloaded": "تم التنزيل",
+  "audiobooks.resumeDownload": "استئناف التنزيل",
+  "audiobooks.cancelDownload": "إيقاف التنزيل",
+  "audiobooks.deleteDownload": "إزالة التنزيل",
+  "audiobooks.downloadFailed": "توقف التنزيل: {error}",
+  "audiobooks.downloadPartial": "تم حفظ {done} من {count} فصول",
+  "audiobooks.downloads": "التنزيلات",
+  "audiobooks.downloadsHint": "تُشغَّل الكتب المنزَّلة دون اتصال. تستخدم {size} على هذا الجهاز.",
+  "audiobooks.removeDownloadOf": "إزالة تنزيل {title}",
+  "audiobooks.noDownloads":
+    "لا توجد كتب منزَّلة بعد. استخدم «تنزيل» في صفحة الكتاب للاستماع دون اتصال.",
 };
