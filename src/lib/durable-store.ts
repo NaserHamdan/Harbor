@@ -67,6 +67,8 @@ export const DURABLE_PREFIXES = [
   "harbor.music.listening-profiles.v1",
   // Audiobook listening positions (harbor.audiobooks.progress.v1.<profile>).
   "harbor.audiobooks.progress.v1",
+  // Audiobook server sign-ins (Audiobookshelf); their tokens live in the secret store.
+  "harbor.audiobooks.servers.v1",
   // Home-server connections (tokens stay in secrets.json), auto-download series and kids' quiz stars.
   "harbor.media-server.connections.v1",
   "harbor.auto-download.v1",

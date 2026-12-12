@@ -62,4 +62,27 @@ export default {
   "audiobooks.smartRewind": "Inteligentne cofanie po pauzie",
   "audiobooks.voiceBoost": "Wzmocnienie głosu",
   "audiobooks.skipSilence": "Pomijaj ciszę",
+  "audiobooks.abs": "Audiobookshelf",
+  "audiobooks.absHint":
+    "Zaloguj się na własny serwer Audiobookshelf, aby słuchać tu jego książek. Pozycja słuchania synchronizuje się z serwerem w obie strony, więc inne urządzenia wznawiają tam, gdzie skończyłeś.",
+  "audiobooks.absAdd": "Zaloguj się do Audiobookshelf",
+  "audiobooks.absAnother": "Zaloguj się na inny serwer",
+  "audiobooks.absServer": "Adres serwera",
+  "audiobooks.absUsername": "Nazwa użytkownika",
+  "audiobooks.absPassword": "Hasło",
+  "audiobooks.absApiKey": "Klucz API",
+  "audiobooks.absUseApiKey": "Użyj klucza API",
+  "audiobooks.absUsePassword": "Użyj nazwy użytkownika i hasła",
+  "audiobooks.absSignIn": "Zaloguj się",
+  "audiobooks.absSignedInAs": "Zalogowano jako {user}",
+  "audiobooks.absSignOut": "Wyloguj z {name}",
+  "audiobooks.absSignInAgain": "Serwer wylogował Harbor. Zaloguj się ponownie.",
+  "audiobooks.absBadLogin": "Nazwa użytkownika, hasło lub klucz API są nieprawidłowe.",
+  "audiobooks.absUnreachable":
+    "Nie udało się połączyć z serwerem. Sprawdź adres i czy serwer działa.",
+  "audiobooks.absInvalid":
+    "To nie wygląda na serwer Audiobookshelf albo jest starszy niż wersja 2.26.",
+  "audiobooks.absNewest": "Ostatnio dodane",
+  "audiobooks.onServer": "Na {name}",
+  "audiobooks.serverLoadError": "Nie udało się połączyć z {name}.",
 };

@@ -62,4 +62,27 @@ export default {
   "audiobooks.smartRewind": "Putar mundur pintar setelah jeda",
   "audiobooks.voiceBoost": "Penguat suara",
   "audiobooks.skipSilence": "Lewati hening",
+  "audiobooks.abs": "Audiobookshelf",
+  "audiobooks.absHint":
+    "Masuk ke server Audiobookshelf milikmu untuk memutar bukunya di sini. Posisi mendengarmu disinkronkan dua arah dengan server, jadi perangkat lain melanjutkan dari tempatmu berhenti.",
+  "audiobooks.absAdd": "Masuk ke Audiobookshelf",
+  "audiobooks.absAnother": "Masuk ke server lain",
+  "audiobooks.absServer": "Alamat server",
+  "audiobooks.absUsername": "Nama pengguna",
+  "audiobooks.absPassword": "Kata sandi",
+  "audiobooks.absApiKey": "Kunci API",
+  "audiobooks.absUseApiKey": "Gunakan kunci API",
+  "audiobooks.absUsePassword": "Gunakan nama pengguna dan kata sandi",
+  "audiobooks.absSignIn": "Masuk",
+  "audiobooks.absSignedInAs": "Masuk sebagai {user}",
+  "audiobooks.absSignOut": "Keluar dari {name}",
+  "audiobooks.absSignInAgain": "Server mengeluarkan Harbor. Masuk lagi.",
+  "audiobooks.absBadLogin": "Nama pengguna, kata sandi, atau kunci API salah.",
+  "audiobooks.absUnreachable":
+    "Server tidak dapat dijangkau. Periksa alamatnya dan pastikan server berjalan.",
+  "audiobooks.absInvalid":
+    "Ini tampaknya bukan server Audiobookshelf, atau versinya lebih lama dari 2.26.",
+  "audiobooks.absNewest": "Baru ditambahkan",
+  "audiobooks.onServer": "Di {name}",
+  "audiobooks.serverLoadError": "{name} tidak dapat dijangkau.",
 };

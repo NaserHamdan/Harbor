@@ -61,4 +61,27 @@ export default {
   "audiobooks.smartRewind": "一時停止後にスマート巻き戻し",
   "audiobooks.voiceBoost": "ボイスブースト",
   "audiobooks.skipSilence": "無音をスキップ",
+  "audiobooks.abs": "Audiobookshelf",
+  "audiobooks.absHint":
+    "自分の Audiobookshelf サーバーにサインインすると、その本をここで再生できます。再生位置はサーバーと双方向に同期され、他のデバイスでも続きから聴けます。",
+  "audiobooks.absAdd": "Audiobookshelf にサインイン",
+  "audiobooks.absAnother": "別のサーバーにサインイン",
+  "audiobooks.absServer": "サーバーのアドレス",
+  "audiobooks.absUsername": "ユーザー名",
+  "audiobooks.absPassword": "パスワード",
+  "audiobooks.absApiKey": "API キー",
+  "audiobooks.absUseApiKey": "代わりに API キーを使う",
+  "audiobooks.absUsePassword": "ユーザー名とパスワードを使う",
+  "audiobooks.absSignIn": "サインイン",
+  "audiobooks.absSignedInAs": "{user} としてサインイン中",
+  "audiobooks.absSignOut": "{name} からサインアウト",
+  "audiobooks.absSignInAgain":
+    "サーバーが Harbor をサインアウトしました。もう一度サインインしてください。",
+  "audiobooks.absBadLogin": "ユーザー名、パスワード、または API キーが正しくありません。",
+  "audiobooks.absUnreachable":
+    "サーバーに接続できません。アドレスとサーバーが動いているかを確認してください。",
+  "audiobooks.absInvalid": "Audiobookshelf サーバーではないか、バージョン 2.26 より古いようです。",
+  "audiobooks.absNewest": "最近追加",
+  "audiobooks.onServer": "{name} 内",
+  "audiobooks.serverLoadError": "{name} に接続できません。",
 };
