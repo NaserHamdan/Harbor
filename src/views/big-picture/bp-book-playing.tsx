@@ -133,7 +133,7 @@ export function BpBookPlaying() {
                 <MusicGlyph
                   name={view.loading ? "loading" : view.playing ? "pause" : "play"}
                   size={34}
-                  className={view.loading ? "animate-spin" : undefined}
+                  className={view.loading ? "animate-spin motion-reduce:animate-none" : undefined}
                   aria-hidden="true"
                 />
               </BpRoundButton>
