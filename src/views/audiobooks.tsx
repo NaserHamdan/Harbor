@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { FolderOpen, Loader2, Search } from "lucide-react";
+import { FolderOpen, Loader2, Mic, Search } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useScrollMemory, useView } from "@/lib/view";
 import { useSessionState } from "@/lib/session-state";
@@ -17,6 +17,11 @@ import {
   subscribeAudiobookSources,
 } from "@/lib/audiobooks/sources";
 import { scanLocalAudiobooks, searchLocalAudiobooks } from "@/lib/audiobooks/local";
+import {
+  setShowRecordingBooks,
+  showRecordingBooks,
+  subscribeAudiobookPreferences,
+} from "@/lib/audiobooks/preferences";
 import { AudiobookPage } from "./audiobooks/book";
 import {
   AudiobookFolders,
@@ -101,6 +106,12 @@ function useLibriVoxEnabled(): boolean {
   return enabled;
 }
 
+function useShowRecording(): boolean {
+  const [show, setShow] = useState(showRecordingBooks);
+  useEffect(() => subscribeAudiobookPreferences(() => setShow(showRecordingBooks())), []);
+  return show;
+}
+
 export function AudiobooksView() {
   const t = useT();
   const { audiobookId, openAudiobook, topKind } = useView();
@@ -108,6 +119,7 @@ export function AudiobooksView() {
   const scrollRef = useRef<HTMLElement | null>(null);
   useScrollMemory("audiobooks", scrollRef, !audiobookId);
   const enabled = useLibriVoxEnabled();
+  const showRecording = useShowRecording();
   const folders = useAudiobookFolders();
   const local = useLocalLibrary();
   const [showFolders, setShowFolders] = useSessionState("audiobooks.showFolders", false);
@@ -141,9 +153,11 @@ export function AudiobooksView() {
     () =>
       enabled
         ? (offset: number, signal: AbortSignal) =>
-            libriVoxLatest(offset, signal).then((books) => books.map(audiobookSummary))
+            libriVoxLatest(offset, signal, showRecording).then((books) =>
+              books.map(audiobookSummary),
+            )
         : null,
-    [enabled],
+    [enabled, showRecording],
   );
   const searchLoader = useMemo(
     () =>
@@ -205,6 +219,18 @@ export function AudiobooksView() {
                     className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-subtle"
                   />
                 </label>
+                {enabled && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRecordingBooks(!showRecording)}
+                    aria-pressed={showRecording}
+                    aria-label={t("audiobooks.showRecording")}
+                    title={t("audiobooks.showRecording")}
+                    className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-edge-soft transition-colors hover:bg-elevated/70 ${showRecording ? "bg-elevated/70 text-ink" : "bg-elevated/45 text-ink-muted"}`}
+                  >
+                    <Mic size={18} aria-hidden="true" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowFolders((open) => !open)}
@@ -247,7 +273,13 @@ export function AudiobooksView() {
                 <BookGrid title={t("audiobooks.yourBooks")} books={localMatches} onOpen={open} />
               )}
               {enabled ? (
-                <SearchResults term={term} paged={results} onOpen={open} active={browsing} />
+                <SearchResults
+                  term={term}
+                  paged={results}
+                  showRecording={showRecording}
+                  onOpen={open}
+                  active={browsing}
+                />
               ) : (
                 localMatches.length === 0 &&
                 !local.scanning && (
@@ -343,17 +375,25 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
 function SearchResults({
   term,
   paged,
+  showRecording,
   onOpen,
   active,
 }: {
   term: string;
   paged: ReturnType<typeof usePagedBooks>;
+  showRecording: boolean;
   onOpen: (book: AudiobookSummary) => void;
   active: boolean;
 }) {
   const t = useT();
   const sentinel = useRef<HTMLDivElement>(null);
   const { state, loading, more, retry } = paged;
+  // Paging counts every result the feed sent, so books being recorded are hidden here.
+  const items = useMemo(
+    () =>
+      !state ? null : showRecording ? state.items : state.items.filter((book) => !book.recording),
+    [state, showRecording],
+  );
   useEffect(() => {
     const element = sentinel.current;
     if (!element || !active || !state || state.done) return;
@@ -370,11 +410,11 @@ function SearchResults({
       <h2 className="text-[20px] font-semibold tracking-tight text-ink">
         {t("audiobooks.results", { query: term })}
       </h2>
-      {state && state.items.length === 0 ? (
+      {items && items.length === 0 && state?.done ? (
         <p className="py-10 text-center text-[14px] text-ink-muted">{t("audiobooks.noResults")}</p>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(156px,1fr))] gap-x-4 gap-y-7">
-          {state === null
+          {items === null
             ? Array.from({ length: 12 }, (_, index) => (
                 <div
                   key={index}
@@ -382,9 +422,7 @@ function SearchResults({
                   style={{ "--ai-delay": `${index * 70}ms`, borderRadius: 12 } as CSSProperties}
                 />
               ))
-            : state.items.map((book) => (
-                <AudiobookCard key={book.id} book={book} onOpen={onOpen} />
-              ))}
+            : items.map((book) => <AudiobookCard key={book.id} book={book} onOpen={onOpen} />)}
         </div>
       )}
       <div ref={sentinel} className="h-4" />

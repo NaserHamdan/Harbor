@@ -56,4 +56,6 @@ export default {
     "Una carpeta tiene más de 20.000 archivos de audio, así que solo se leyó una parte.",
   "audiobooks.scanError": "No se pudieron leer tus carpetas: {error}",
   "audiobooks.noFolderBooks": "No se encontraron audiolibros en tus carpetas.",
+  "audiobooks.showRecording": "Mostrar libros en grabación",
+  "audiobooks.recording": "En grabación",
 };

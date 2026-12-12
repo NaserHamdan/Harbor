@@ -151,6 +151,27 @@ test("search merges title and author matches without duplicates", async () => {
   }
 });
 
+test("books being recorded are marked and can be included in the latest list", async () => {
+  const feed = mockFeed(() => ({
+    body: {
+      books: [
+        { ...librivoxList.books[0], url_zip_file: "https://archive.org/compress/x.zip" },
+        { ...librivoxList.books[2], url_zip_file: "" },
+      ],
+    },
+  }));
+  try {
+    const books = await librivox.libriVoxLatest(0, undefined, true);
+    assert.equal(feed.calls[0].searchParams.get("since"), null, "no catalogue filter");
+    assert.deepEqual(
+      books.map((book) => book.recording),
+      [undefined, true],
+    );
+  } finally {
+    feed.restore();
+  }
+});
+
 test("title search is a prefix match that ignores a leading article", async () => {
   const feed = mockFeed(() => ({ body: { books: [] } }));
   try {

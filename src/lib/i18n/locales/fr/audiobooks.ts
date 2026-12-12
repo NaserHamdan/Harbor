@@ -56,4 +56,6 @@ export default {
     "Un dossier contient plus de 20 000 fichiers audio, seule une partie a donc été lue.",
   "audiobooks.scanError": "Impossible de lire vos dossiers : {error}",
   "audiobooks.noFolderBooks": "Aucun livre audio trouvé dans vos dossiers.",
+  "audiobooks.showRecording": "Afficher les livres en cours d’enregistrement",
+  "audiobooks.recording": "En cours d’enregistrement",
 };

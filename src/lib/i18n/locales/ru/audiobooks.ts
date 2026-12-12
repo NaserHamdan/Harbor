@@ -55,4 +55,6 @@ export default {
   "audiobooks.truncated": "В папке больше 20 000 аудиофайлов, поэтому прочитана только её часть.",
   "audiobooks.scanError": "Не удалось прочитать папки: {error}",
   "audiobooks.noFolderBooks": "В ваших папках аудиокниги не найдены.",
+  "audiobooks.showRecording": "Показывать книги, которые ещё записываются",
+  "audiobooks.recording": "Идёт запись",
 };

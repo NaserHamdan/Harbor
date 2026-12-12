@@ -57,4 +57,6 @@ export default {
     "Bir klasörde 20.000'den fazla ses dosyası var, bu yüzden yalnızca bir kısmı okundu.",
   "audiobooks.scanError": "Klasörlerin okunamadı: {error}",
   "audiobooks.noFolderBooks": "Klasörlerinde sesli kitap bulunamadı.",
+  "audiobooks.showRecording": "Kaydı süren kitapları göster",
+  "audiobooks.recording": "Kaydediliyor",
 };

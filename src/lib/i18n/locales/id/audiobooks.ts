@@ -57,4 +57,6 @@ export default {
     "Sebuah folder berisi lebih dari 20.000 file audio, jadi hanya sebagian yang dibaca.",
   "audiobooks.scanError": "Folder Anda tidak dapat dibaca: {error}",
   "audiobooks.noFolderBooks": "Tidak ada buku audio di folder Anda.",
+  "audiobooks.showRecording": "Tampilkan buku yang sedang direkam",
+  "audiobooks.recording": "Sedang direkam",
 };

@@ -58,4 +58,6 @@ export default {
     "Ein Ordner enthält mehr als 20.000 Audiodateien, daher wurde nur ein Teil gelesen.",
   "audiobooks.scanError": "Deine Ordner konnten nicht gelesen werden: {error}",
   "audiobooks.noFolderBooks": "In deinen Ordnern wurden keine Hörbücher gefunden.",
+  "audiobooks.showRecording": "Bücher in Aufnahme anzeigen",
+  "audiobooks.recording": "Wird aufgenommen",
 };

@@ -54,4 +54,6 @@ export default {
   "audiobooks.truncated": "يحتوي أحد المجلدات على أكثر من 20,000 ملف صوتي، لذا قُرئ جزء منه فقط.",
   "audiobooks.scanError": "تعذّرت قراءة مجلداتك: {error}",
   "audiobooks.noFolderBooks": "لم يُعثر على كتب صوتية في مجلداتك.",
+  "audiobooks.showRecording": "إظهار الكتب قيد التسجيل",
+  "audiobooks.recording": "قيد التسجيل",
 };

@@ -57,4 +57,6 @@ export default {
     "A folder holds more than 20,000 audio files, so only part of it was read.",
   "audiobooks.scanError": "Your folders could not be read: {error}",
   "audiobooks.noFolderBooks": "No audiobooks were found in your folders.",
+  "audiobooks.showRecording": "Show books being recorded",
+  "audiobooks.recording": "Being recorded",
 };

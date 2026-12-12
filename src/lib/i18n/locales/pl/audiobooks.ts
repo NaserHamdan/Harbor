@@ -57,4 +57,6 @@ export default {
     "Folder zawiera ponad 20 000 plików audio, więc odczytano tylko jego część.",
   "audiobooks.scanError": "Nie udało się odczytać folderów: {error}",
   "audiobooks.noFolderBooks": "W Twoich folderach nie znaleziono audiobooków.",
+  "audiobooks.showRecording": "Pokaż książki w trakcie nagrywania",
+  "audiobooks.recording": "W trakcie nagrywania",
 };

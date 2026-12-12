@@ -56,4 +56,6 @@ export default {
   "audiobooks.truncated": "20,000 を超える音声ファイルがあるフォルダは、一部だけ読み込みました。",
   "audiobooks.scanError": "フォルダを読み込めませんでした: {error}",
   "audiobooks.noFolderBooks": "フォルダにオーディオブックが見つかりませんでした。",
+  "audiobooks.showRecording": "録音中の本を表示",
+  "audiobooks.recording": "録音中",
 };

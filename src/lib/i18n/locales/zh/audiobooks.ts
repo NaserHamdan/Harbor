@@ -54,4 +54,6 @@ export default {
   "audiobooks.truncated": "某个文件夹中的音频文件超过 20,000 个，因此只读取了一部分。",
   "audiobooks.scanError": "无法读取你的文件夹：{error}",
   "audiobooks.noFolderBooks": "在你的文件夹中没有找到有声书。",
+  "audiobooks.showRecording": "显示正在录制的书",
+  "audiobooks.recording": "正在录制",
 };
