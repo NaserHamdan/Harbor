@@ -71,4 +71,6 @@ export default {
   "audiobooks.openNowPlaying": "打开正在播放",
   "audiobooks.closeNowPlaying": "关闭正在播放",
   "audiobooks.listening": "收听",
+  "audiobooks.nothingPlaying": "当前没有正在播放的有声书。",
+  "audiobooks.bookmarkSaved": "书签已保存",
 };

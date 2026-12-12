@@ -3,25 +3,15 @@ import { FolderOpen, Loader2, Mic, Search } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useScrollMemory, useView } from "@/lib/view";
 import { useSessionState } from "@/lib/session-state";
-import { LIBRIVOX_PAGE_SIZE, libriVoxLatest, libriVoxSearch } from "@/lib/audiobooks/librivox";
+import { libriVoxLatest, libriVoxSearch } from "@/lib/audiobooks/librivox";
 import {
   audiobookSummary,
-  continueListening,
-  loadAudiobook,
   rememberAudiobook,
   type AudiobookSummary,
 } from "@/lib/audiobooks/library";
-import {
-  addAudiobookLibriVox,
-  hasAudiobookLibriVox,
-  subscribeAudiobookSources,
-} from "@/lib/audiobooks/sources";
+import { addAudiobookLibriVox } from "@/lib/audiobooks/sources";
 import { scanLocalAudiobooks, searchLocalAudiobooks } from "@/lib/audiobooks/local";
-import {
-  setShowRecordingBooks,
-  showRecordingBooks,
-  subscribeAudiobookPreferences,
-} from "@/lib/audiobooks/preferences";
+import { setShowRecordingBooks } from "@/lib/audiobooks/preferences";
 import { AudiobookPage } from "./audiobooks/book";
 import {
   AudiobookFolders,
@@ -29,88 +19,15 @@ import {
   useAudiobookFolders,
   useLocalLibrary,
 } from "./audiobooks/folders";
+import { AudiobookCard, AudiobookRail } from "./audiobooks/shared";
 import {
-  AudiobookCard,
-  AudiobookRail,
-  useBookProgressMap,
-  useRememberedAudiobooks,
-} from "./audiobooks/shared";
+  useContinueListening,
+  useLibriVoxEnabled,
+  usePagedBooks,
+  useShowRecording,
+} from "./audiobooks/use-browse";
 
 const SEARCH_DELAY_MS = 350;
-/** Positions synced from another device are looked up at most this many at a time. */
-const MISSING_LOOKUPS = 8;
-
-type Paged = { items: AudiobookSummary[]; done: boolean; error: boolean };
-
-function usePagedBooks(
-  load: ((offset: number, signal: AbortSignal) => Promise<AudiobookSummary[]>) | null,
-) {
-  const [state, setState] = useState<Paged | null>(null);
-  const [loading, setLoading] = useState(false);
-  const items = useRef<AudiobookSummary[]>([]);
-  const controller = useRef<AbortController | null>(null);
-
-  const fetchPage = useCallback(
-    (reset: boolean) => {
-      if (!load || (controller.current && !reset)) return;
-      controller.current?.abort();
-      const abort = new AbortController();
-      controller.current = abort;
-      if (reset) {
-        items.current = [];
-        setState(null);
-      }
-      setLoading(true);
-      load(items.current.length, abort.signal)
-        .then((page) => {
-          if (abort.signal.aborted) return;
-          const seen = new Set(items.current.map((book) => book.id));
-          items.current = [...items.current, ...page.filter((book) => !seen.has(book.id))];
-          setState({
-            items: items.current,
-            done: page.length < LIBRIVOX_PAGE_SIZE,
-            error: false,
-          });
-        })
-        .catch(() => {
-          if (!abort.signal.aborted) setState({ items: items.current, done: true, error: true });
-        })
-        .finally(() => {
-          if (controller.current !== abort) return;
-          controller.current = null;
-          setLoading(false);
-        });
-    },
-    [load],
-  );
-
-  useEffect(() => {
-    fetchPage(true);
-    return () => {
-      controller.current?.abort();
-      controller.current = null;
-    };
-  }, [fetchPage]);
-
-  const done = !state || state.done;
-  const more = useCallback(() => {
-    if (!done) fetchPage(false);
-  }, [fetchPage, done]);
-  const retry = useCallback(() => fetchPage(true), [fetchPage]);
-  return { state, loading, more, retry };
-}
-
-function useLibriVoxEnabled(): boolean {
-  const [enabled, setEnabled] = useState(hasAudiobookLibriVox);
-  useEffect(() => subscribeAudiobookSources(() => setEnabled(hasAudiobookLibriVox())), []);
-  return enabled;
-}
-
-function useShowRecording(): boolean {
-  const [show, setShow] = useState(showRecordingBooks);
-  useEffect(() => subscribeAudiobookPreferences(() => setShow(showRecordingBooks())), []);
-  return show;
-}
 
 export function AudiobooksView() {
   const t = useT();
@@ -170,17 +87,7 @@ export function AudiobooksView() {
   const latest = usePagedBooks(latestLoader);
   const results = usePagedBooks(searchLoader);
 
-  const progress = useBookProgressMap();
-  const remembered = useRememberedAudiobooks();
-  const resume = useMemo(() => continueListening(progress, remembered), [progress, remembered]);
-  const missingKey = resume.missing.slice(0, MISSING_LOOKUPS).join("|");
-  useEffect(() => {
-    if (!missingKey) return;
-    for (const id of missingKey.split("|"))
-      void loadAudiobook(id)
-        .then((book) => book && rememberAudiobook(book))
-        .catch(() => {});
-  }, [missingKey]);
+  const resume = useContinueListening();
 
   const open = useCallback(
     (book: AudiobookSummary) => {

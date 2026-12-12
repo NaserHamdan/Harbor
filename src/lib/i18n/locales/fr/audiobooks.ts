@@ -73,4 +73,6 @@ export default {
   "audiobooks.openNowPlaying": "Ouvrir la lecture en cours",
   "audiobooks.closeNowPlaying": "Fermer la lecture en cours",
   "audiobooks.listening": "Écoute",
+  "audiobooks.nothingPlaying": "Aucun livre audio n’est en cours de lecture.",
+  "audiobooks.bookmarkSaved": "Signet enregistré",
 };

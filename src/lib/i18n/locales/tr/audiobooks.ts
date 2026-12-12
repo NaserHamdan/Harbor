@@ -74,4 +74,6 @@ export default {
   "audiobooks.openNowPlaying": "Şimdi çalıyor ekranını aç",
   "audiobooks.closeNowPlaying": "Şimdi çalıyor ekranını kapat",
   "audiobooks.listening": "Dinleme",
+  "audiobooks.nothingPlaying": "Şu anda çalan bir sesli kitap yok.",
+  "audiobooks.bookmarkSaved": "Yer imi kaydedildi",
 };

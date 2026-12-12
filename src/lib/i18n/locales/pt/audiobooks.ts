@@ -74,4 +74,6 @@ export default {
   "audiobooks.openNowPlaying": "Abrir tocando agora",
   "audiobooks.closeNowPlaying": "Fechar tocando agora",
   "audiobooks.listening": "Audição",
+  "audiobooks.nothingPlaying": "Nenhum audiolivro está tocando agora.",
+  "audiobooks.bookmarkSaved": "Marcador salvo",
 };

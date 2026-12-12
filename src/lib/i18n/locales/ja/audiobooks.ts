@@ -73,4 +73,6 @@ export default {
   "audiobooks.openNowPlaying": "再生中の画面を開く",
   "audiobooks.closeNowPlaying": "再生中の画面を閉じる",
   "audiobooks.listening": "聴き方",
+  "audiobooks.nothingPlaying": "再生中のオーディオブックはありません。",
+  "audiobooks.bookmarkSaved": "ブックマークを保存しました",
 };

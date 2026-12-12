@@ -72,4 +72,6 @@ export default {
   "audiobooks.openNowPlaying": "Mở màn hình đang phát",
   "audiobooks.closeNowPlaying": "Đóng màn hình đang phát",
   "audiobooks.listening": "Nghe",
+  "audiobooks.nothingPlaying": "Hiện không có sách nói nào đang phát.",
+  "audiobooks.bookmarkSaved": "Đã lưu dấu trang",
 };

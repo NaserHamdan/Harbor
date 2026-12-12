@@ -71,4 +71,6 @@ export default {
   "audiobooks.openNowPlaying": "재생 화면 열기",
   "audiobooks.closeNowPlaying": "재생 화면 닫기",
   "audiobooks.listening": "듣기",
+  "audiobooks.nothingPlaying": "지금 재생 중인 오디오북이 없습니다.",
+  "audiobooks.bookmarkSaved": "북마크를 저장했습니다",
 };

@@ -1,3 +1,4 @@
+import { Headphones } from "lucide-react";
 import { NavGlyph } from "@/components/icons/nav-glyph";
 import { AnimeIcon } from "@/components/icons/anime-icon";
 import { HomeIcon } from "@/components/icons/home-icon";
@@ -111,6 +112,12 @@ const TABS: BpTab[] = [
     icon: (a) => <LibraryIcon active={a} />,
     parentalKey: "library",
     navId: "library",
+  },
+  {
+    kind: "audiobooks",
+    label: "nav.audiobooks",
+    icon: (a) => <Headphones size={26} strokeWidth={2.2} className={a ? "" : "opacity-70"} />,
+    navId: "audiobooks",
   },
   // Ungated for the same reason as Live TV: it needs a TMDB key, and hiding it
   // until there is one hid the only place that explains how to add one.

@@ -74,4 +74,6 @@ export default {
   "audiobooks.openNowPlaying": "Otwórz teraz odtwarzane",
   "audiobooks.closeNowPlaying": "Zamknij teraz odtwarzane",
   "audiobooks.listening": "Słuchanie",
+  "audiobooks.nothingPlaying": "Żaden audiobook nie jest teraz odtwarzany.",
+  "audiobooks.bookmarkSaved": "Zakładka zapisana",
 };

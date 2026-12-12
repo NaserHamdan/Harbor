@@ -1,31 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Check, Loader2, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useScrollMemory } from "@/lib/view";
-import { BookmarkList, useBookmarks } from "@/components/audiobooks/bookmark-list";
-import { bookmarkTarget, type Bookmark } from "@/lib/audiobooks/bookmarks";
-import { chapterList } from "@/lib/audiobooks/book-mode/chapters";
-import { playBook, playBookAt, toggleBook, useBookMode } from "@/lib/audiobooks/book-mode/player";
-import { chapterRows, rowAt, rowProgress, type ChapterRow } from "@/lib/audiobooks/chapter-rows";
-import {
-  bookSecondsLeft,
-  loadAudiobook,
-  rememberAudiobook,
-  type AudiobookSummary,
-} from "@/lib/audiobooks/library";
-import type { Audiobook } from "@/lib/audiobooks/types";
-import {
-  AudiobookCover,
-  clockLabel,
-  formatLength,
-  useBookProgressMap,
-  useRememberedAudiobooks,
-} from "./shared";
-
-type Load =
-  | { status: "loading" }
-  | { status: "ready"; book: Audiobook }
-  | { status: "missing" | "error" };
+import { BookmarkList } from "@/components/audiobooks/bookmark-list";
+import { rowProgress } from "@/lib/audiobooks/chapter-rows";
+import { AudiobookCover, clockLabel, formatLength } from "./shared";
+import { useAudiobookDetail } from "./use-audiobook-detail";
 
 const DESCRIPTION_PREVIEW = 420;
 
@@ -33,93 +13,32 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
   const t = useT();
   const scrollRef = useRef<HTMLElement | null>(null);
   useScrollMemory(`audiobooks:${bookId}`, scrollRef);
-  const remembered = useRememberedAudiobooks();
-  const summary: AudiobookSummary | undefined = remembered.find((book) => book.id === bookId);
-  const [load, setLoad] = useState<Load>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
-  const [playError, setPlayError] = useState<string | null>(null);
-  const mode = useBookMode();
-  const progress = useBookProgressMap()[bookId] ?? null;
-  const bookmarks = useBookmarks(bookId);
-
-  useEffect(() => {
-    let live = true;
-    setLoad({ status: "loading" });
-    loadAudiobook(bookId)
-      .then((book) => {
-        if (!live) return;
-        if (!book) {
-          setLoad({ status: "missing" });
-          return;
-        }
-        rememberAudiobook(book);
-        setLoad({ status: "ready", book });
-      })
-      .catch(() => live && setLoad({ status: "error" }));
-    return () => {
-      live = false;
-    };
-  }, [bookId, attempt]);
-
-  const book = load.status === "ready" ? load.book : null;
-  const chapters = useMemo(() => (book ? chapterList(book) : []), [book]);
-  const rows = useMemo(() => chapterRows(chapters), [chapters]);
-  const header = book ?? summary;
-  const loaded = mode.book?.id === bookId;
-  const playing = loaded && (mode.phase === "playing" || mode.phase === "loading");
-  // The chapter the listener is on: live while the book is loaded, otherwise the saved one.
-  const currentIndex = loaded
-    ? mode.chapterIndex
-    : progress && !progress.finished
-      ? Math.max(
-          0,
-          chapters.findIndex((chapter) => chapter.id === progress.chapterId) >= 0
-            ? chapters.findIndex((chapter) => chapter.id === progress.chapterId)
-            : Math.min(progress.chapterIndex, chapters.length - 1),
-        )
-      : -1;
-  // The row under the listener: within the file, a marker row follows the position.
-  const position = loaded ? mode.position : (progress?.offset ?? 0);
-  const currentRow = currentIndex >= 0 ? rowAt(rows, currentIndex, position) : -1;
-  const started =
-    !!progress && !progress.finished && (progress.offset > 0 || progress.chapterIndex > 0);
-  const left = bookSecondsLeft(chapters, progress);
+  const {
+    load,
+    retry,
+    book,
+    header,
+    chapters,
+    rows,
+    mode,
+    progress,
+    bookmarks,
+    loaded,
+    playing,
+    position,
+    currentRow,
+    started,
+    left,
+    start,
+    playRow,
+    jumpTo,
+    primary,
+    primaryAction,
+    error,
+  } = useAudiobookDetail(bookId);
   const narrators = book?.narrators ?? [];
-
-  const start = (from?: { chapterIndex: number; offset: number }) => {
-    if (!book) return;
-    setPlayError(null);
-    rememberAudiobook(book);
-    playBook(book, from).catch((error: unknown) =>
-      setPlayError(error instanceof Error ? error.message : String(error)),
-    );
-  };
-
-  const playRow = (row: ChapterRow) => {
-    if (loaded) playBookAt(row.fileIndex, row.start);
-    else start({ chapterIndex: row.fileIndex, offset: row.start });
-  };
-
-  const jumpTo = (bookmark: Bookmark) => {
-    const target = bookmarkTarget(chapters, bookmark);
-    if (!target) return;
-    if (loaded) playBookAt(target.chapterIndex, target.offset);
-    else start(target);
-  };
-
-  const primary = () => {
-    if (loaded && mode.phase !== "error") toggleBook();
-    else start();
-  };
-
-  const primaryLabel = playing
-    ? t("audiobooks.pause")
-    : progress?.finished
-      ? t("audiobooks.listenAgain")
-      : started || loaded
-        ? t("audiobooks.resume")
-        : t("audiobooks.play");
+  const primaryLabel = t(`audiobooks.${primaryAction}`);
 
   const description = book?.description ?? "";
   const longDescription = description.length > DESCRIPTION_PREVIEW;
@@ -205,9 +124,9 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
                 </span>
               )}
             </div>
-            {(playError || (loaded && mode.phase === "error" && mode.error)) && (
+            {error && (
               <p role="alert" className="text-[13px] text-danger">
-                {playError ?? mode.error}
+                {error}
               </p>
             )}
           </div>
@@ -221,7 +140,7 @@ export function AudiobookPage({ bookId }: { bookId: string }) {
             {load.status === "error" && (
               <button
                 type="button"
-                onClick={() => setAttempt((value) => value + 1)}
+                onClick={retry}
                 className="rounded-lg border border-edge-soft bg-elevated/40 px-4 py-2 text-[13px] text-ink transition-colors hover:bg-elevated/70"
               >
                 {t("audiobooks.retry")}

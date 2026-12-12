@@ -72,4 +72,6 @@ export default {
   "audiobooks.openNowPlaying": "अभी चल रहा खोलें",
   "audiobooks.closeNowPlaying": "अभी चल रहा बंद करें",
   "audiobooks.listening": "सुनना",
+  "audiobooks.nothingPlaying": "अभी कोई ऑडियोबुक नहीं चल रही है।",
+  "audiobooks.bookmarkSaved": "बुकमार्क सहेजा गया",
 };

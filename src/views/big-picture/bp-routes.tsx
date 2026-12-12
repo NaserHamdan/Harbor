@@ -45,6 +45,15 @@ export const BpDiscover = lazy(() =>
 );
 export const BpSearch = lazy(() => import("./bp-search").then((m) => ({ default: m.BpSearch })));
 export const BpLibrary = lazy(() => import("./bp-library").then((m) => ({ default: m.BpLibrary })));
+export const BpAudiobooks = lazy(() =>
+  import("./bp-audiobooks").then((m) => ({ default: m.BpAudiobooks })),
+);
+export const BpAudiobook = lazy(() =>
+  import("./bp-audiobook").then((m) => ({ default: m.BpAudiobook })),
+);
+export const BpBookPlaying = lazy(() =>
+  import("./bp-book-playing").then((m) => ({ default: m.BpBookPlaying })),
+);
 export const BpDetail = lazy(() => import("./bp-detail").then((m) => ({ default: m.BpDetail })));
 export const BpPerson = lazy(() => import("./bp-person").then((m) => ({ default: m.BpPerson })));
 export const BpCollection = lazy(() =>
@@ -81,6 +90,7 @@ const WARM: Array<() => Promise<unknown>> = [
   () => import("./bp-live"),
   () => import("./bp-sports"),
   () => import("./bp-collections"),
+  () => import("./bp-audiobooks"),
   () => import("./bp-person"),
   () => import("./bp-settings"),
 ];

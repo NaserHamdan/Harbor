@@ -73,4 +73,6 @@ export default {
   "audiobooks.openNowPlaying": "Apri in riproduzione",
   "audiobooks.closeNowPlaying": "Chiudi in riproduzione",
   "audiobooks.listening": "Ascolto",
+  "audiobooks.nothingPlaying": "Nessun audiolibro in riproduzione.",
+  "audiobooks.bookmarkSaved": "Segnalibro salvato",
 };

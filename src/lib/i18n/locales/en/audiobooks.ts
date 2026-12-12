@@ -74,4 +74,6 @@ export default {
   "audiobooks.openNowPlaying": "Open now playing",
   "audiobooks.closeNowPlaying": "Close now playing",
   "audiobooks.listening": "Listening",
+  "audiobooks.nothingPlaying": "No audiobook is playing right now.",
+  "audiobooks.bookmarkSaved": "Bookmark saved",
 };

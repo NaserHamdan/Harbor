@@ -75,4 +75,6 @@ export default {
   "audiobooks.openNowPlaying": "Aktuelle Wiedergabe öffnen",
   "audiobooks.closeNowPlaying": "Aktuelle Wiedergabe schließen",
   "audiobooks.listening": "Hören",
+  "audiobooks.nothingPlaying": "Gerade wird kein Hörbuch abgespielt.",
+  "audiobooks.bookmarkSaved": "Lesezeichen gespeichert",
 };
