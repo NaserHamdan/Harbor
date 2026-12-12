@@ -83,6 +83,7 @@ const AREAS: Record<string, string[]> = {
     "harbor.custom-hover.v1",
     "harbor.music.listening-profiles.v1",
     "harbor.media-server.connections.v1",
+    "harbor.audiobooks.servers.v1",
     "harbor.auto-download.v1",
     "harbor.kids.learn.v1",
   ],
@@ -100,6 +101,7 @@ const LOCAL_ONLY = [
   "harbor.addonOrderBackups",
   "harbor.addons.seeded.v1",
   "harbor.media-server.token.v1",
+  "harbor.audiobooks.server-tokens.v1.p1",
   "harbor.omdb.v1",
 ];
 

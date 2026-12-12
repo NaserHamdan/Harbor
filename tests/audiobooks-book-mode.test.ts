@@ -114,6 +114,7 @@ function bookPlayer(
 ) {
   const calls: Array<{ command: string; args?: any }> = [];
   const saves: Array<{ entry: progress.BookProgress; settled: boolean; profileId?: string }> = [];
+  const listening: Array<unknown[]> = [];
   const profile = { id: "p1" };
   let musicReleases = 0;
   let engineHandler: ((payload: any) => void) | null = null;
@@ -164,6 +165,10 @@ function bookPlayer(
         profileId?: string,
       ) => saves.push({ entry, settled, profileId }),
     },
+    "../stats": {
+      noteListening: (...args: unknown[]) => listening.push(["note", ...args]),
+      breakListening: () => listening.push(["break"]),
+    },
     "./chapters": chapters,
     "./sleep-timer": sleepTimer,
   });
@@ -182,6 +187,7 @@ function bookPlayer(
     bar,
     calls,
     saves,
+    listening,
     emit,
     startMusic,
     profile,
@@ -306,6 +312,23 @@ test("play passes the speech filters, and smart rewind replays after a long paus
   assert.deepEqual(calls.at(-1), { command: "music_engine_pause", args: { paused: false } });
   assert.equal(preferences.smartRewindSeconds(10_000), 0, "a short pause resumes in place");
   assert.equal(preferences.smartRewindSeconds(2 * 3600_000), 30);
+});
+
+test("clock updates count toward listening stats only while playing, and pauses break them", async () => {
+  const { player, listening, emit } = bookPlayer();
+  await player.playBook(book);
+  player.setBookSpeed(2);
+  emit({ event: "file-loaded" }, "s1");
+  listening.length = 0;
+  emit({ event: "property-change", name: "time-pos", data: 12 }, "s1");
+  assert.deepEqual(listening, [["note", "p1", book.id, 12, 2]]);
+  emit({ event: "property-change", name: "pause", data: true }, "s1");
+  assert.deepEqual(listening.at(-1), ["break"]);
+  listening.length = 0;
+  emit({ event: "property-change", name: "time-pos", data: 13 }, "s1");
+  assert.deepEqual(listening, [], "a paused book adds no listening");
+  player.seekBook(40);
+  assert.deepEqual(listening.at(-1), ["break"], "a seek starts a new baseline");
 });
 
 function progressEntry(): progress.BookProgress {

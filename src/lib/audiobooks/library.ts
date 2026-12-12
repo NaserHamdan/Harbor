@@ -1,7 +1,16 @@
 import { libriVoxDetail } from "./librivox";
 import { LOCAL_BOOK_PREFIX, localAudiobookDetail } from "./local";
+import { authorizeServerCover, isServerBookId, strippedServerCover } from "./server-ids";
 import type { BookProgress, BookProgressMap, ProgressChapter } from "./progress";
-import type { Audiobook } from "./types";
+import type { Audiobook, AudiobookSourceKind } from "./types";
+
+const SOURCE_KINDS: readonly AudiobookSourceKind[] = [
+  "librivox",
+  "local",
+  "audiobookshelf",
+  "jellyfin",
+  "plex",
+];
 
 /**
  * The books this device has opened, kept so Continue Listening can show a cover and a
@@ -20,6 +29,8 @@ export type AudiobookSummary = Pick<
   | "durationSec"
   | "chapterCount"
   | "recording"
+  | "series"
+  | "libraryId"
 >;
 
 export type ContinueEntry = { book: AudiobookSummary; progress: BookProgress };
@@ -42,6 +53,8 @@ export function audiobookSummary(book: Audiobook | AudiobookSummary): AudiobookS
     durationSec: book.durationSec,
     chapterCount: book.chapterCount,
     ...(book.recording ? { recording: true } : {}),
+    ...(book.series?.length ? { series: book.series } : {}),
+    ...(book.libraryId ? { libraryId: book.libraryId } : {}),
   };
 }
 
@@ -50,7 +63,7 @@ function validSummary(value: unknown): value is AudiobookSummary {
   const v = value as Record<string, unknown>;
   return (
     typeof v.id === "string" &&
-    (v.source === "librivox" || v.source === "local") &&
+    SOURCE_KINDS.includes(v.source as AudiobookSourceKind) &&
     typeof v.sourceBookId === "string" &&
     typeof v.title === "string" &&
     Array.isArray(v.authors) &&
@@ -61,7 +74,16 @@ function validSummary(value: unknown): value is AudiobookSummary {
 export function readRememberedAudiobooks(): AudiobookSummary[] {
   try {
     const value = JSON.parse(localStorage.getItem(KEY) ?? "[]") as unknown;
-    return Array.isArray(value) ? value.filter(validSummary) : [];
+    if (!Array.isArray(value)) return [];
+    return value.filter(validSummary).map((book) =>
+      isServerBookId(book.id)
+        ? {
+            ...book,
+            cover: authorizeServerCover(book.id, book.cover),
+            coverThumb: authorizeServerCover(book.id, book.coverThumb),
+          }
+        : book,
+    );
   } catch {
     return [];
   }
@@ -77,7 +99,11 @@ export function withRemembered(
 }
 
 export function rememberAudiobook(book: Audiobook | AudiobookSummary): void {
-  const next = withRemembered(readRememberedAudiobooks(), audiobookSummary(book));
+  const next = withRemembered(readRememberedAudiobooks(), audiobookSummary(book)).map((entry) => ({
+    ...entry,
+    cover: strippedServerCover(entry.cover),
+    coverThumb: strippedServerCover(entry.coverThumb),
+  }));
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
@@ -148,6 +174,10 @@ const details = new Map<string, Promise<Audiobook | null>>();
 export function loadAudiobook(id: string): Promise<Audiobook | null> {
   // Folder books live in memory and change with every rescan, so they skip this cache.
   if (id.startsWith(LOCAL_BOOK_PREFIX)) return localAudiobookDetail(id);
+  // Server books carry stream links with a short-lived token and pull the server's position
+  // on every open, so they skip it too.
+  if (isServerBookId(id))
+    return import("./server-sync").then((sync) => sync.serverAudiobookDetail(id));
   const cached = details.get(id);
   if (cached) return cached;
   const request = (id.startsWith("librivox:") ? libriVoxDetail(id) : Promise.resolve(null)).then(

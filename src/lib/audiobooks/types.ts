@@ -1,7 +1,7 @@
 // The shape every audiobook source returns, so the player and the screens never
 // need to know where a book came from.
 
-export type AudiobookSourceKind = "librivox" | "local";
+export type AudiobookSourceKind = "librivox" | "local" | "audiobookshelf" | "jellyfin" | "plex";
 
 export type AudiobookSource = {
   id: string;
@@ -27,6 +27,8 @@ export type AudiobookChapter = {
   marks?: { title: string; startSeconds: number }[];
 };
 
+export type AudiobookSeriesEntry = { name: string; sequence?: string; id?: string };
+
 export type Audiobook = {
   /** `<source kind>:<id at the source>`, unique across sources. */
   id: string;
@@ -40,11 +42,20 @@ export type Audiobook = {
   coverThumb?: string;
   language?: string;
   genres: string[];
+  /**
+   * Series the book belongs to, with its place in each when the source knows it. `id` is
+   * the series' id at a server source, so its other books can be asked for.
+   */
+  series?: AudiobookSeriesEntry[];
+  /** The server library holding the book, for sources that have several. */
+  libraryId?: string;
   durationSec?: number;
   chapterCount?: number;
   /** Present only once the book's detail has been loaded. */
   chapters?: AudiobookChapter[];
   pageUrl?: string;
+  /** Where the recorded text is published (LibriVox `url_text_source`), often Project Gutenberg. */
+  textSource?: string;
   /** A LibriVox project still being recorded: listed, but with no files or cover yet. */
   recording?: boolean;
 };
